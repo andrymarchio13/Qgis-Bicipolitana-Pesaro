@@ -83,10 +83,15 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
   manovre a ridosso l'una dell'altra si dicono in una frase sola («gira a destra, poi
   subito a sinistra»), perche' fra le due non ci sarebbe il tempo di pronunciare due
   annunci. Le distanze annunciate sono arrotondate a cifre tonde: il GPS dice 287 metri, ma
-  nessuno decide su quel numero. Usa la sintesi vocale del dispositivo, preferendo una voce
-  **italiana maschile** fra quelle installate; se non ce n'e' una, usa la migliore voce
-  italiana disponibile e lo dichiara invece di fingere. Si zittisce con un tocco e la scelta
-  resta memorizzata. Nessun audio scaricato, nessuna chiave, nessun testo fuori dal telefono.
+  nessuno decide su quel numero. La voce è **registrata**, uguale su ogni telefono: circa 2.900
+  frammenti (manovre, distanze, linee, nomi delle vie) letti dalla voce italiana «Nicola» del
+  modello neurale libero [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) e montati al
+  momento. Scegliendo un percorso si scaricano solo i suoi (qualche centinaio di kB, mai con
+  il risparmio dati attivo) e restano disponibili fuori rete. Se una frase non si può montare
+  o non arriva in tempo la legge la sintesi del dispositivo. Il nome della destinazione resta
+  scritto sullo schermo: la voce dice «a destinazione». Si zittisce con un tocco e la scelta
+  resta memorizzata. Nessuna chiave, nessun testo fuori dal telefono. Se cambiano le vie o le
+  frasi, gli audio si rigenerano con `scripts/build-voice.py`; un test segnala quelli mancanti.
 - **Festeggia l'arrivo e racconta il viaggio**: raggiunta la destinazione (25 m), la
   navigazione si chiude con una schermata dedicata — sigillo animato, spunta che si
   disegna — e il **riepilogo di quel che si e' percorso**: distanza, tempo reale, media,
@@ -830,7 +835,7 @@ npm test
 - `tests/geocoding/` — ricerca nei dati locali del progetto: corrispondenze parziali,
   accenti e maiuscole, ordinamento dei risultati;
 - `tests/navigation/` — guida vocale, riepilogo dell'arrivo e segno della posizione: scelta
-  della voce italiana maschile fra quelle installate, distanze scritte per essere pronunciate
+  della voce di riserva, copertura della voce registrata su vie e linee, distanze scritte per essere pronunciate
   e arrotondate a cifre tonde, annunci dati in tre tempi e mai ripetuti, manovre vicine dette
   in una frase sola, riepilogo di fine viaggio che tace su quel che non ha misurato, ciclista
   animato che smette di chiedere fotogrammi da fermo, e velocita' ricavata dallo spostamento
@@ -906,6 +911,8 @@ grafo OSM o a un POI del GeoPackage.
 - **Ortofoto/CTR** di supporto alla digitalizzazione: Regione Marche.
 - **Carattere**: Titillium Web, [SIL Open Font License 1.1](https://openfontlicense.org).
 - **Icone**: [Lucide](https://lucide.dev), licenza ISC.
+- **Voce della guida**: voce sintetica generata con [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M),
+  licenza Apache 2.0.
 - **Codice**: licenza MIT, vedi [LICENSE](LICENSE).
 
 Le attribuzioni sono raggiungibili da ogni mappa e non sono rimovibili.

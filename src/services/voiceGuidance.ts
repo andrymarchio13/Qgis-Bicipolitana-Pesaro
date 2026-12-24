@@ -44,6 +44,36 @@ export interface Announcement {
   text: string;
 }
 
+const ARRIVED = 'Sei arrivato a destinazione.';
+const REROUTING = 'Ricalcolo il percorso.';
+const OFF_ROUTE = 'Sei fuori percorso.';
+/** Le distanze annunciate prima di una manovra vanno di cinquanta in cinquanta. */
+const DISTANCE_STEP_METERS = 50;
+
+const startText = (route: Route): string =>
+  `Si parte. ${route.instructions[0]?.text ?? 'Segui il percorso'}. In tutto ${spokenDistance(route.distanceMeters)}.`;
+
+/** La manovra, con quella dopo se e' a ridosso. */
+const maneuverText = (instruction: RouteInstruction, next: RouteInstruction | null): string =>
+  `${lowerFirst(instruction.text)}${chainedTail(instruction, next)}`;
+
+/**
+ * Tutto cio' che la guida puo' dire su questo percorso, tranne il riepilogo:
+ * serve a scaricarne gli audio prima di partire.
+ */
+export function phrasesFor(route: Route): string[] {
+  const steps = Math.floor(VOICE_FAR_METERS / DISTANCE_STEP_METERS);
+  const distances = Array.from(
+    { length: steps },
+    (_, i) => `Tra ${spokenDistance((i + 1) * DISTANCE_STEP_METERS)},`,
+  );
+  const maneuvers = route.instructions.slice(1).flatMap((instruction, i) => {
+    const text = maneuverText(instruction, route.instructions[i + 2] ?? null);
+    return [`Ora, ${text}.`, `${text}.`];
+  });
+  return [startText(route), OFF_ROUTE, REROUTING, ARRIVED, ...distances, ...maneuvers];
+}
+
 export interface GuidanceInput {
   route: Route | null;
   /** La manovra che sta arrivando. */
@@ -82,8 +112,7 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
    */
   if (arrived) {
     const recap = input.summary ? spokenTripRecap(input.summary) : '';
-    const testa = 'Sei arrivato a destinazione.';
-    return { key: 'arrive', kind: 'arrive', text: recap ? `${testa} ${recap}` : testa };
+    return { key: 'arrive', kind: 'arrive', text: recap ? `${ARRIVED} ${recap}` : ARRIVED };
   }
 
   /*
@@ -93,24 +122,22 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
    * essere annunciati di nuovo — e' un viaggio diverso.
    */
   if (rerouting) {
-    return { key: `reroute:${route.id}`, kind: 'reroute', text: 'Ricalcolo il percorso.' };
+    return { key: `reroute:${route.id}`, kind: 'reroute', text: REROUTING };
   }
   if (offRoute) {
     return {
       key: `off-route:${route.id}`,
       kind: 'off-route',
-      text: 'Sei fuori percorso.',
+      text: OFF_ROUTE,
     };
   }
 
   // 3) Partenza: la prima indicazione, appena la navigazione si avvia.
   if (!input.started) {
-    const first = route.instructions[0];
-    const testa = first ? first.text : 'Segui il percorso';
     return {
       key: `start:${route.id}`,
       kind: 'start',
-      text: `Si parte. ${testa}. In tutto ${spokenDistance(route.distanceMeters)}.`,
+      text: startText(route),
     };
   }
 
@@ -118,13 +145,14 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
 
   // 4) La manovra in arrivo, in tre tempi.
   const base = `${instruction.index}:${route.id}`;
-  const coda = chainedTail(input);
-  const manovra = `${lowerFirst(instruction.text)}${coda}`;
+  const next = input.nextInstruction ?? null;
+  const manovra = maneuverText(instruction, next);
 
   if (distanceToManeuver <= VOICE_NOW_METERS) {
     // L'arrivo si legge com'e' scritto: "Ora, sei arrivato" direbbe due volte
     // la stessa cosa. Se pero' c'e' una manovra attaccata, la frase serve.
-    const testo = instruction.type === 'arrive' && !coda ? instruction.text : `Ora, ${manovra}`;
+    const isLast = instruction.type === 'arrive' && !chainedTail(instruction, next);
+    const testo = isLast ? instruction.text : `Ora, ${manovra}`;
     return { key: `now:${base}`, kind: 'now', text: `${testo}.` };
   }
 
@@ -161,9 +189,11 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
  * Restituisce una stringa vuota se non c'e' nulla da concatenare, cosi' si
  * puo' innestare nel testo senza condizioni.
  */
-function chainedTail(input: GuidanceInput): string {
-  const { instruction, nextInstruction } = input;
-  if (!instruction || !nextInstruction) return '';
+function chainedTail(
+  instruction: RouteInstruction,
+  nextInstruction: RouteInstruction | null,
+): string {
+  if (!nextInstruction) return '';
   const gap = nextInstruction.offsetMeters - instruction.offsetMeters;
   if (!Number.isFinite(gap) || gap <= 0 || gap > VOICE_CHAIN_METERS) return '';
   /*
@@ -192,7 +222,9 @@ function legMeters(route: Route, instruction: RouteInstruction): number {
  */
 export function announcedDistance(meters: number): string {
   if (!Number.isFinite(meters) || meters < 0) return '';
-  if (meters < 1000) return spokenDistance(Math.round(meters / 50) * 50);
+  if (meters < 1000) {
+    return spokenDistance(Math.round(meters / DISTANCE_STEP_METERS) * DISTANCE_STEP_METERS);
+  }
   return spokenDistance(meters);
 }
 

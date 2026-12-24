@@ -20,6 +20,10 @@ export const BASE_URL = env.BASE_URL ?? '/';
 export const dataUrl = (file: string): string =>
   `${BASE_URL.replace(/\/$/, '')}/data/${file}`;
 
+/** Gli audio della guida, registrati da scripts/build-voice.py. */
+export const voiceUrl = (file: string): string =>
+  `${BASE_URL.replace(/\/$/, '')}/voce/${file}`;
+
 // ---------------------------------------------------------------------------
 // Mappa
 // ---------------------------------------------------------------------------

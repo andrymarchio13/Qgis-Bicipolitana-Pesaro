@@ -267,16 +267,18 @@ function walkingLeg(path: LngLat[], streetNames: string[] = []): RouteSegment | 
 }
 
 /** Testo dell'istruzione del raccordo, secondo come lo si percorre. */
-const connectorText = (segment: RouteSegment, destinationLabel: string | null): string => {
-  if (segment.transport === 'bici') {
-    return destinationLabel
-      ? `Pedala fino a ${destinationLabel}, fuori dalla rete del progetto`
-      : 'Raggiungi in bicicletta l’inizio del percorso ciclabile';
-  }
-  return destinationLabel
-    ? `Prosegui a piedi fino a ${destinationLabel}`
+const startConnectorText = (segment: RouteSegment): string =>
+  segment.transport === 'bici'
+    ? 'Raggiungi in bicicletta l’inizio del percorso ciclabile'
     : 'Raggiungi a piedi l’inizio del percorso ciclabile';
-};
+
+const endConnectorText = (segment: RouteSegment, destinationLabel: string | null): string =>
+  segment.transport === 'bici'
+    ? `Pedala fino ${toDestination(destinationLabel)}, fuori dalla rete del progetto`
+    : `Prosegui a piedi fino ${toDestination(destinationLabel)}`;
+
+const toDestination = (label: string | null): string =>
+  label ? `a ${label}` : 'alla destinazione';
 
 /** I due collegamenti a piedi, gia' orientati nel verso di marcia. */
 interface WalkLegs {
@@ -329,7 +331,7 @@ function buildRoute(
     instructions.push({
       index: 0,
       type: 'walk-start',
-      text: connectorText(startWalk, null),
+      text: startConnectorText(startWalk),
       transport: startWalk.transport,
       distanceMeters: startWalkMeters,
       durationSeconds: startWalk.durationSeconds,
@@ -353,7 +355,7 @@ function buildRoute(
     instructions.push({
       index: instructions.length,
       type: 'walk-end',
-      text: connectorText(endWalk, destinationLabel ?? 'la destinazione'),
+      text: endConnectorText(endWalk, destinationLabel),
       transport: endWalk.transport,
       distanceMeters: endWalkMeters,
       durationSeconds: endWalk.durationSeconds,
@@ -458,10 +460,10 @@ const directStartText = (
   transport: 'piedi' | 'bici',
   destinationLabel: string | null,
 ): string => {
-  const meta = destinationLabel ?? 'la destinazione';
+  const meta = toDestination(destinationLabel);
   return transport === 'bici'
-    ? `Pedala fino a ${meta}, fuori dalla rete del progetto`
-    : `Vai a piedi fino a ${meta}`;
+    ? `Pedala fino ${meta}, fuori dalla rete del progetto`
+    : `Vai a piedi fino ${meta}`;
 };
 
 /**

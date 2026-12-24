@@ -100,9 +100,7 @@ export function NavigationScreen({
             aria-pressed={voice.enabled}
             aria-label={voice.enabled ? 'Disattiva la voce' : 'Attiva la voce'}
             title={
-              voice.enabled
-                ? voiceTitle(voice.voiceName, voice.isMale, voice.hasItalianVoice)
-                : 'Le indicazioni non vengono lette ad alta voce'
+              voice.enabled ? 'Le indicazioni vengono lette ad alta voce' : 'Le indicazioni non vengono lette ad alta voce'
             }
             className="nav-screen__btn"
           >
@@ -189,23 +187,6 @@ export function NavigationScreen({
       </div>
     </div>
   );
-}
-
-/**
- * Cosa dire del comando della voce.
- *
- * Se sul dispositivo non c'e' una voce italiana maschile non la si finge:
- * quali voci esistono dipende dal sistema, non dall'app, e chi si aspettava
- * un'altra voce merita di sapere perche' sente questa.
- */
-function voiceTitle(name: string | null, male: boolean, italian: boolean): string {
-  if (!italian) {
-    return 'Nessuna voce italiana installata su questo dispositivo: le indicazioni vengono lette con la voce predefinita del sistema.';
-  }
-  if (!male) {
-    return `Le indicazioni vengono lette da ${name}. Su questo dispositivo non è installata una voce italiana maschile: puoi aggiungerne una dalle impostazioni di sistema.`;
-  }
-  return `Le indicazioni vengono lette da ${name}.`;
 }
 
 /** I due tratti a piedi che raccordano il percorso alla rete coperta dai dati. */

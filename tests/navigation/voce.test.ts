@@ -39,6 +39,14 @@ describe('scelta della voce', () => {
     expect(scelta?.voice.name).toBe('Luca (Enhanced)');
   });
 
+  it('preferisce una voce naturale femminile a una vecchia voce maschile', () => {
+    const scelta = pickItalianVoice([
+      voce('Microsoft Cosimo - Italian (Italy)'),
+      voce('Microsoft Elsa Online (Natural) - Italian (Italy)'),
+    ]);
+    expect(scelta?.voice.name).toContain('Natural');
+  });
+
   it('ignora le voci che non sono italiane', () => {
     const scelta = pickItalianVoice([
       voce('Microsoft David - English (United States)', 'en-US'),

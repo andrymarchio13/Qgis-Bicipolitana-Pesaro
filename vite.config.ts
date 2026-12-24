@@ -68,6 +68,22 @@ export default defineConfig(({ mode }) => ({
         navigateFallback: `${base}index.html`,
         runtimeCaching: [
           {
+            // La voce della guida: restano sul telefono solo le frasi dei
+            // percorsi scelti. Un audio modificato cambia nome, l'indice no.
+            urlPattern: ({ url }) => url.pathname.endsWith('/voce/indice.json'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bicipolitana-voce-indice' },
+          },
+          {
+            urlPattern: ({ url }) => /\/voce\/\w+\.mp3$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bicipolitana-voce',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Dati GIS del progetto: prima la cache, aggiornata in background.
             urlPattern: ({ url }) => url.pathname.includes('/data/'),
             handler: 'StaleWhileRevalidate',

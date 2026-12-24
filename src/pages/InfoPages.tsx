@@ -120,6 +120,7 @@ export function AboutPage(): JSX.Element {
             Dati elaborati il {new Date(metadata.generatedAt).toLocaleDateString('it-IT')}. Sistema
             di riferimento: {metadata.crsOriginal} all’origine, {metadata.webCrs} sul web. Sfondo
             della mappa: OpenFreeMap, OpenMapTiles. Meteo: Open-Meteo.
+            La voce della guida è sintetica, generata con il modello libero Kokoro.
           </p>
         </>
       ) : null}
@@ -166,7 +167,7 @@ export function PrivacyPage(): JSX.Element {
       <h2>Memoria del browser</h2>
       <p>
         Il browser conserva i file del sito e i dati della rete, per farli funzionare anche senza
-        connessione. Le segnalazioni che scrivi restano solo sul tuo dispositivo, finché non le
+        connessione; fra questi, la voce che legge i percorsi scelti. Le segnalazioni che scrivi restano solo sul tuo dispositivo, finché non le
         esporti tu. Per cancellare tutto basta svuotare i dati del sito.
       </p>
     </DocumentPage>

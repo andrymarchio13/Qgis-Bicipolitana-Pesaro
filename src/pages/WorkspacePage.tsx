@@ -15,6 +15,7 @@ import { Notice } from '../components/UI';
 import { useBottomSheet } from '../hooks/useBottomSheet';
 import { useLocation } from '../hooks/useLocation';
 import { useNavigation } from '../hooks/useNavigation';
+import { useVoicePreload } from '../hooks/useVoiceGuidance';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { unlockSpeech } from '../services/voice';
 import { useAppStore, useSelectedRoute } from '../store/useAppStore';
@@ -132,6 +133,8 @@ export default function WorkspacePage({ view }: { view: WorkspaceView }): JSX.El
   const { setSnap } = sheet;
   const panel = useRef<HTMLElement | null>(null);
   const fitTo = useMapFocus(view === 'percorso');
+
+  useVoicePreload(view === 'percorso' ? selectedRoute : null);
 
   // Il grafo pesa quanto tutto il resto: si carica solo entrando qui.
   useEffect(() => {

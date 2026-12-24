@@ -12,7 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { TripSummary } from '../services/tripSummary';
 import { isSpeechSupported, NavigationVoice } from '../services/voice';
-import { announcementFor } from '../services/voiceGuidance';
+import { preloadPhrases } from '../services/recordedVoice';
+import { announcementFor, phrasesFor } from '../services/voiceGuidance';
 import type { Route, RouteInstruction } from '../types';
 
 const STORAGE_KEY = 'bicipolitana:voce';
@@ -34,18 +35,13 @@ export interface UseVoiceGuidanceOptions {
 }
 
 export interface UseVoiceGuidanceResult {
-  /** false se il dispositivo non ha la sintesi vocale: il comando va nascosto. */
+  /** false se il dispositivo non puo' parlare: il comando va nascosto. */
   supported: boolean;
   enabled: boolean;
   toggle: () => void;
-  /** Nome della voce in uso, per spiegare quale si sta sentendo. */
-  voiceName: string | null;
-  /** false quando sul dispositivo non esiste una voce italiana maschile. */
-  isMale: boolean;
-  hasItalianVoice: boolean;
 }
 
-function readPreference(): boolean {
+function readVoicePreference(): boolean {
   if (typeof window === 'undefined') return true;
   try {
     // In assenza di una scelta la voce e' accesa: e' la ragione per cui la si
@@ -56,6 +52,16 @@ function readPreference(): boolean {
     // navigazione, ma la voce funziona.
     return true;
   }
+}
+
+/**
+ * Scarica gli audio del percorso scelto prima che si parta: la prima frase
+ * esce subito, e le altre restano sul telefono anche dove manca la rete.
+ */
+export function useVoicePreload(route: Route | null, enabled = readVoicePreference()): void {
+  useEffect(() => {
+    if (enabled && route) void preloadPhrases(phrasesFor(route));
+  }, [enabled, route]);
 }
 
 export function useVoiceGuidance({
@@ -71,10 +77,7 @@ export function useVoiceGuidance({
   active,
 }: UseVoiceGuidanceOptions): UseVoiceGuidanceResult {
   const supported = useMemo(() => isSpeechSupported(), []);
-  const [enabled, setEnabled] = useState(readPreference);
-  const [voiceName, setVoiceName] = useState<string | null>(null);
-  const [isMale, setIsMale] = useState(false);
-  const [hasItalianVoice, setHasItalianVoice] = useState(false);
+  const [enabled, setEnabled] = useState(readVoicePreference);
 
   const voice = useRef<NavigationVoice | null>(null);
   const spoken = useRef<Set<string>>(new Set());
@@ -86,13 +89,7 @@ export function useVoiceGuidance({
     if (!supported) return;
     const instance = new NavigationVoice();
     voice.current = instance;
-    instance.onReady = () => {
-      setVoiceName(instance.voiceName);
-      setIsMale(instance.isMale);
-      setHasItalianVoice(instance.hasItalianVoice);
-    };
     return () => {
-      instance.onReady = null;
       instance.dispose();
       voice.current = null;
     };
@@ -107,6 +104,9 @@ export function useVoiceGuidance({
     spoken.current.clear();
     started.current = false;
   }, [route?.id]);
+
+  // Vale anche per il percorso nuovo di un ricalcolo.
+  useVoicePreload(route, enabled);
 
   // Uscendo dalla navigazione la voce tace subito, senza finire la frase.
   useEffect(() => {
@@ -171,5 +171,5 @@ export function useVoiceGuidance({
     });
   }, []);
 
-  return { supported, enabled, toggle, voiceName, isMale, hasItalianVoice };
+  return { supported, enabled, toggle };
 }
