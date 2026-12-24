@@ -31,6 +31,7 @@ const COPIE_PUBBLICATE: [sorgente: string, pubblicato: string][] = [
   ['data/lines.json', 'public/data/lines.json'],
   ['data/metadata.json', 'public/data/metadata.json'],
   ['data/routing/graph.json', 'public/data/graph.json'],
+  ['data/incidents.json', 'public/data/incidents.json'],
 ];
 
 const sha256 = (relative: string): string =>

@@ -812,7 +812,7 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 npm test
 ```
 
-**404 test** su nove gruppi:
+**405 test** su nove gruppi:
 
 - `tests/network/` — schema della rete: geometria, fermate, sovrapposizioni dei nomi, legenda,
   inquadratura e schede;
@@ -889,7 +889,7 @@ grafo OSM o a un POI del GeoPackage.
 
 - Inserimento dei nomi ufficiali delle linee da fonte comunale.
 - Modello digitale del terreno per considerare la pendenza.
-- Feed ufficiale di chiusure e lavori, tramite `data/incidents.json`.
+- Feed ufficiale di chiusure e lavori, tramite `data/incidents.json` (oggi un elenco vuoto).
 - Backend FastAPI + PostGIS + Valhalla/OSRM per routing su area più ampia: il codice è
   già separato in `services/routing/`, quindi basta un’implementazione alternativa
   dell’interfaccia del router.

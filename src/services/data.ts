@@ -150,6 +150,7 @@ const OFFLINE_FILES = [
   'ostacoli.geojson',
   'svago.geojson',
   'metadata.json',
+  'incidents.json',
 ];
 
 /**
