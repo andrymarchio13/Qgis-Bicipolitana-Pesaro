@@ -1,7 +1,7 @@
-# Bicipolitana Pesaro — navigatore ciclabile
+# Bicipolitana di Pesaro
 
-Applicazione web di navigazione ciclabile per la **Bicipolitana di Pesaro**, costruita
-interamente sui dati del progetto GIS `Pesaro2026.qgz` realizzato in QGIS.
+La **Bicipolitana di Pesaro** letta come una rete di trasporto: uno schema in stile metropolitana,
+le schede delle linee e un navigatore ciclabile, costruiti sui dati del progetto GIS `Pesaro2026.qgz` realizzato in QGIS.
 
 Non è una mappa statica: calcola percorsi reali su un grafo topologico derivato dalle
 linee della Bicipolitana e dalla rete stradale OpenStreetMap di Pesaro, propone
@@ -34,7 +34,13 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
 
 ## 1. Cosa fa
 
-- Mostra le **15 linee** della Bicipolitana (1–13, A, B) con i colori della simbologia QGIS.
+- **Apre sullo schema della rete**: 15 linee e 44 fermate su una griglia a 45 gradi, con
+  interscambi, capolinea, mare e Foglia. Lo schema si ingrandisce, si trascina, si usa da
+  tastiera e si stampa su due pagine A3 (schema ed elenco delle linee).
+- **Ogni linea si riconosce in tre modi**: sigla, colore e trama del tratto (pieno, filetto,
+  trattini, punti). Chi non distingue due colori ha sempre altri due indizi.
+- **Scheda di linea**: capolinea, fermate con la distanza progressiva, lunghezza, tempo stimato
+  a 15 km/h, coincidenze e punti di interesse entro 150 m, sullo schema e sulla mappa geografica.
 - Cerca origine e destinazione per indirizzo, POI, nome di linea, GPS o punto sulla mappa.
 - Calcola percorsi con **quattro profili**: Bicipolitana, Più veloce, Più tranquillo, Più sicuro.
 - **Propone fino a cinque percorsi diversi** per lo stesso viaggio, non solo uno per profilo:
@@ -44,8 +50,8 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
 - **Mette in risalto il percorso scelto**: alone luminoso pulsante, tratteggio che scorre nel
   verso di marcia e attenuazione del resto della rete, così il tracciato non si confonde con
   le linee su cui corre.
-- **Simboli leggibili sulla mappa**: i punti di interesse usano emoji renderizzate come icone
-  (MapLibre non disegna emoji dai font di glifi); toccando un gruppo numerato la mappa si apre
+- **Simboli leggibili sulla mappa**: i punti di interesse usano la stessa serie di icone
+  dell'interfaccia, disegnate su canvas; toccando un gruppo numerato la mappa si apre
   esattamente allo zoom che lo scioglie, e se i punti sono sovrapposti ne mostra l'elenco.
 - **Propone di andare a piedi dove la rete obbliga a un giro**: fra due punti vicini il
   percorso ciclabile può valere il triplo della distanza reale — perché la rete lì non
@@ -205,6 +211,7 @@ scripts/                 pipeline GIS (Python)
   convert-gpkg.py        FASE 2 — conversione in GeoJSON + lines.json
   build-routing-graph.py FASE 3 — costruzione del grafo
   generate-metadata.py   FASE 4 — manifesto e pubblicazione
+  build-stations.py      fermate dello schema, dalle linee e dai nomi delle vie OSM
 
 data/
   raw/                   copia intatta dei GeoPackage e del progetto QGIS
@@ -217,17 +224,20 @@ data/
 
 public/data/             i soli file scaricati dal browser
 src/
-  components/            Map, Search, Routing, Lines, Navigation, UI
-  pages/                 Home, Linee, Dettaglio linea, Servizi, Info, Privacy
+  features/network/      schema della rete, legenda, indice e schede delle linee
+  components/            Layout, Map, Poi, Search, Routing, Navigation, Weather, UI
+  pages/                 Percorso, Dettaglio linea, Servizi, Progetto, Privacy
   services/              routing/, geocoding/, data.ts, itinerary.ts,
                          voice.ts, voiceGuidance.ts, tripSummary.ts
   hooks/                 useLocation, useNavigation, useGeocoding, useWakeLock,
                          useVoiceGuidance
   store/                 stato globale (Zustand)
   types/                 tipi condivisi
-  config/                parametri e profili di calcolo
+  config/                parametri, profili di calcolo, colori e trame delle linee, icone
+  styles/                un foglio per area, sopra i valori comuni di tokens.css
   utils/                 geometria e formattazione
-tests/                   data/, routing/, utils/, geocoding/, navigation/
+tests/                   data/, routing/, utils/, geocoding/, navigation/, network/,
+                         meteo/, gita/, segnalazioni/
 ```
 
 ## 4. I dati GIS di partenza
@@ -250,7 +260,7 @@ Rilevate automaticamente dalla FASE 1 e **non corrette d’ufficio**:
 |---|---|
 | Feature 3 (linea 3) ha geometria vuota | esclusa dal routing, dichiarata nei metadati |
 | La linea 13 non ha categoria nella simbologia QGIS | colore di ripiego, marcato `colorNeedsConfirmation` |
-| Le linee 2 e 5 condividono il colore `#1f78b4` | conservato com’è, segnalato in `colorConflictsWith` |
+| Le linee 2 e 5 condividono il colore `#1f78b4` | conservato nei dati e segnalato in `colorConflictsWith`; l’interfaccia usa colori propri |
 | Le linee 5 e 7 sono spezzate in 2 tronconi (distanza 0,0 m) | ricongiunte dal `linemerge` |
 | 31 coppie di linee si toccano per attraversamento | nodalizzate nel grafo |
 
@@ -599,8 +609,19 @@ build veloce, output statico adatto a GitHub Pages.
 3. è una libreria libera, senza vincoli di provider: il basemap è configurabile e
    l’applicazione non dipende da servizi proprietari.
 
-Il basemap predefinito è **CARTO Positron**, lo stesso usato nel progetto QGIS originale,
-per continuità visiva. L’attribuzione è sempre visibile e non rimovibile dall’interfaccia.
+Il basemap predefinito è lo stile **Positron di OpenFreeMap**, vicino a quello del progetto QGIS
+originale. L’attribuzione non è rimovibile: sul telefono, dopo cinque secondi, si riduce al
+pulsante informativo che la riapre.
+
+**Lo schema è disegnato a mano, non calcolato**: [`layout.ts`](src/features/network/layout.ts)
+contiene i tracciati e le posizioni dei nomi, [`stations.json`](src/features/network/stations.json)
+le fermate ricavate dai dati da `scripts/build-stations.py`. I test controllano che le linee
+seguano gli angoli di 45 gradi, che ogni fermata stia sulla propria linea e che nessun nome si
+sovrapponga a un altro.
+
+**I colori delle linee sono in [`lineStyle.ts`](src/config/lineStyle.ts)**: sostituiscono quelli di
+QGIS solo a schermo, perché lì due linee ne condividono uno e una ne è priva. I file dei dati
+restano invariati.
 
 **Zustand** per lo stato globale: sufficiente per questa scala e senza boilerplate.
 
@@ -739,7 +760,7 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 |---|---|---|
 | `VITE_BASEMAP_STYLE_URL` | Positron di OpenFreeMap | stile vettoriale della mappa |
 | `VITE_BASEMAP_URL` | tile.openstreetmap.org | mattonelle raster di ripiego |
-| `VITE_BASEMAP_ATTRIBUTION` | OSM + OpenFreeMap | attribuzione mostrata |
+| `VITE_BASEMAP_ATTRIBUTION` | vuota | attribuzione da aggiungere se si cambia provider: quella predefinita arriva dallo stile |
 | `VITE_MAP_LABEL_FONT` | Noto Sans Bold | font delle etichette aggiunte dall’app |
 | `VITE_GLYPHS_URL` | tiles.openfreemap.org | glifi usati con il ripiego raster |
 | `VITE_GEOCODING_API_URL` | Nominatim | ricerca indirizzi |
@@ -791,8 +812,10 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 npm test
 ```
 
-**299 test** su otto gruppi:
+**404 test** su nove gruppi:
 
+- `tests/network/` — schema della rete: geometria, fermate, sovrapposizioni dei nomi, legenda,
+  inquadratura e schede;
 - `tests/data/` — coerenza dei dati generati, e corrispondenza fra i file scritti
   dalla pipeline in `data/` e le copie pubblicate in `public/data/`: 15 linee, CRS, colori, nodi dentro l’area di
   Pesaro, nessun nome o stato inventato, anomalie note ancora segnalate;
@@ -839,8 +862,11 @@ grafo OSM o a un POI del GeoPackage.
 ## 16. Limiti attuali
 
 - **Nomi ufficiali delle linee assenti**: il dataset contiene solo gli identificativi.
+- **Nomi delle fermate non ufficiali**: ogni fermata prende il nome dalla via più vicina in
+  OpenStreetMap. Il dataset contiene solo le linee, non le fermate.
 - **Colore della linea 13 di ripiego**: manca dalla simbologia QGIS.
-- **Linee 2 e 5 con lo stesso colore**: ambiguità presente nel progetto originale.
+- **Linee 2 e 5 con lo stesso colore**: ambiguità presente nel progetto originale,
+  risolta solo a schermo.
 - **Nessuna pendenza**: manca un modello digitale del terreno.
 - **Nessun dato in tempo reale**: niente chiusure, lavori o traffico.
 - **Nessun senso di marcia sulla Bicipolitana**: il dataset non lo contiene, quindi le
@@ -875,8 +901,11 @@ grafo OSM o a un POI del GeoPackage.
 - **Dati Bicipolitana**: progetto GIS `Pesaro2026` (Comune di Pesaro come fonte della rete).
 - **Rete stradale, servizi, ostacoli, punti di svago**: © OpenStreetMap contributors,
   [ODbL](https://www.openstreetmap.org/copyright).
-- **Basemap**: © [CARTO](https://carto.com/attributions), su dati OpenStreetMap.
+- **Basemap**: © [OpenFreeMap](https://openfreemap.org) e
+  [OpenMapTiles](https://openmaptiles.org), su dati OpenStreetMap.
 - **Ortofoto/CTR** di supporto alla digitalizzazione: Regione Marche.
+- **Carattere**: Titillium Web, [SIL Open Font License 1.1](https://openfontlicense.org).
+- **Icone**: [Lucide](https://lucide.dev), licenza ISC.
 - **Codice**: licenza MIT, vedi [LICENSE](LICENSE).
 
-Le attribuzioni sono sempre visibili nell’interfaccia e non sono rimovibili.
+Le attribuzioni sono raggiungibili da ogni mappa e non sono rimovibili.

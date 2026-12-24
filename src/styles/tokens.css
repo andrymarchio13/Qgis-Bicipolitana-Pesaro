@@ -1,0 +1,56 @@
+/*
+ * Il sistema: smalto bianco, inchiostro cobalto, un azzurro d'acqua per la
+ * geografia. I colori pieni appartengono solo alle linee.
+ */
+:root {
+  --ink: #101f45;
+  --ink-soft: #46547a;
+  --cobalt: #2447a8;
+  --cobalt-deep: #1a3583;
+  --cobalt-wash: #e9eefb;
+  --enamel: #ffffff;
+  --enamel-shade: #f3f6fb;
+  --rule: #d3dbea;
+  --rule-strong: #8794b3;
+  --water: #cfe3f5;
+  --water-ink: #2f5f8f;
+
+  --danger: #a3122b;
+  --danger-wash: #fdecee;
+  --warning: #7a3c00;
+  --warning-wash: #fff3df;
+  --focus: #ffd327;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-2xl: clamp(1.9rem, 1.5rem + 1.6vw, 2.75rem);
+
+  --radius-sign: 5px;
+  --radius-panel: 10px;
+  --lift: 0 2px 10px rgb(16 31 69 / 0.16);
+
+  --panel-width: 400px;
+  --header-height: 64px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration: 260ms;
+
+  --font: 'Titillium Web', 'Trebuchet MS', sans-serif;
+  color-scheme: light;
+}
+
+@media (max-width: 960px) {
+  :root {
+    --panel-width: 350px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --header-height: 54px;
+    --sheet-max: 88dvh;
+    --sheet-visible: 190px;
+  }
+}

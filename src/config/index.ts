@@ -61,10 +61,11 @@ export const BASEMAP_RASTER = {
   maxZoom: num(env.VITE_BASEMAP_MAX_ZOOM, 19),
 };
 
-export const BASEMAP_ATTRIBUTION =
-  env.VITE_BASEMAP_ATTRIBUTION ??
-  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · ' +
-    'sfondo <a href="https://openfreemap.org">OpenFreeMap</a>';
+/** Attribuzione aggiuntiva, solo se configurata: gli stili dichiarano gia' la propria. */
+export const CUSTOM_ATTRIBUTION = env.VITE_BASEMAP_ATTRIBUTION || undefined;
+/** Attribuzione dello sfondo di riserva, le mattonelle di OpenStreetMap. */
+export const RASTER_ATTRIBUTION =
+  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 /**
  * Font usato dalle etichette aggiunte dall'applicazione. Deve esistere fra i
@@ -479,8 +480,8 @@ export const ROUTING_PROFILES: Record<RoutingProfileId, RoutingProfile> = {
   bicipolitana: {
     id: 'bicipolitana',
     label: 'Bicipolitana',
-    icon: '🚲',
-    description: 'Segue il più possibile le linee ufficiali della Bicipolitana',
+    icon: 'bike',
+    description: 'Segue il più possibile le linee della Bicipolitana',
     bicipolitanaFactor: 0.45,
     roadFactor: 1.35,
     safetyWeight: 0.6,
@@ -490,7 +491,7 @@ export const ROUTING_PROFILES: Record<RoutingProfileId, RoutingProfile> = {
   fast: {
     id: 'fast',
     label: 'Più veloce',
-    icon: '⚡',
+    icon: 'zap',
     description: 'Minimizza il tempo stimato di percorrenza',
     bicipolitanaFactor: 0.95,
     roadFactor: 1.0,
@@ -501,7 +502,7 @@ export const ROUTING_PROFILES: Record<RoutingProfileId, RoutingProfile> = {
   quiet: {
     id: 'quiet',
     label: 'Più tranquillo',
-    icon: '🌿',
+    icon: 'leaf',
     description: 'Predilige ciclabili, parchi e strade a basso traffico',
     bicipolitanaFactor: 0.6,
     roadFactor: 1.15,
@@ -512,7 +513,7 @@ export const ROUTING_PROFILES: Record<RoutingProfileId, RoutingProfile> = {
   safe: {
     id: 'safe',
     label: 'Più sicuro',
-    icon: '🛡️',
+    icon: 'shield',
     description:
       'Più sicuro secondo i dati disponibili: ciclabili, Bicipolitana e strade tranquille',
     bicipolitanaFactor: 0.5,

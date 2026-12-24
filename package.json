@@ -18,6 +18,8 @@
     "data": "python scripts/validate-gis.py && python scripts/convert-gpkg.py && python scripts/build-routing-graph.py && python scripts/generate-metadata.py"
   },
   "dependencies": {
+    "@fontsource/titillium-web": "^5.3.1",
+    "lucide": "^1.96.0",
     "maplibre-gl": "^4.7.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

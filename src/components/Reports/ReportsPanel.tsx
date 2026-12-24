@@ -18,7 +18,7 @@ import {
   REPORT_STALE_DAYS,
 } from '../../services/reports';
 import { useAppStore } from '../../store/useAppStore';
-import { Notice } from '../UI';
+import { Icon, Notice } from '../UI';
 
 export function ReportsPanel(): JSX.Element {
   const reports = useAppStore((s) => s.reports);
@@ -81,12 +81,13 @@ export function ReportsPanel(): JSX.Element {
         onClick={() => setPickingMode(pickingMode === 'report' ? null : 'report')}
         aria-pressed={pickingMode === 'report'}
       >
-        {pickingMode === 'report' ? '📍 Tocca il punto sulla mappa…' : '📌 Segnala un punto'}
+        <Icon name="pin" size={18} />
+        {pickingMode === 'report' ? 'Tocca il punto sulla mappa…' : 'Segnala un punto'}
       </button>
 
       {!persisted ? (
-        <div style={{ marginTop: 10 }}>
-          <Notice variant="warning" icon="⚠️">
+        <div className="stack-gap">
+          <Notice variant="warning">
             Il browser non permette di salvare dati su questo dispositivo (succede in
             navigazione privata): le segnalazioni spariranno chiudendo la pagina. Esportale se
             vuoi conservarle.
@@ -107,8 +108,8 @@ export function ReportsPanel(): JSX.Element {
             const vecchia = isStale(report);
             return (
               <li key={report.id} className="reports__item">
-                <span className="reports__icon" style={{ background: `${look.color}22` }}>
-                  {look.icon}
+                <span className="report-icon" style={{ background: look.color }}>
+                  <Icon name={look.icon} size={18} />
                 </span>
                 <div className="reports__body">
                   <button
@@ -132,12 +133,12 @@ export function ReportsPanel(): JSX.Element {
                 </div>
                 <button
                   type="button"
-                  className="reports__delete"
+                  className="icon-btn icon-btn--plain"
                   onClick={() => removeReport(report.id)}
                   aria-label={`Elimina la segnalazione «${look.label}»`}
                   title="Elimina"
                 >
-                  ✕
+                  <Icon name="x" size={18} />
                 </button>
               </li>
             );
@@ -152,14 +153,14 @@ export function ReportsPanel(): JSX.Element {
           onClick={esporta}
           disabled={reports.length === 0}
         >
-          📤 Esporta
+          <Icon name="upload" size={18} /> Esporta
         </button>
         <button
           type="button"
           className="btn btn--ghost btn--sm"
           onClick={() => fileInput.current?.click()}
         >
-          📥 Importa
+          <Icon name="download" size={18} /> Importa
         </button>
         <input
           ref={fileInput}
@@ -176,8 +177,8 @@ export function ReportsPanel(): JSX.Element {
 
       {feedback ? <p className="reports__feedback">{feedback}</p> : null}
       {errore ? (
-        <div style={{ marginTop: 8 }}>
-          <Notice variant="danger" icon="⚠️">
+        <div className="stack-gap">
+          <Notice variant="danger">
             {errore}
           </Notice>
         </div>

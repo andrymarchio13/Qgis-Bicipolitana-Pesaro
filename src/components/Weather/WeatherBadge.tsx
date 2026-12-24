@@ -17,6 +17,7 @@
  */
 import { useState } from 'react';
 
+import { Icon } from '../UI';
 import { clockTime } from '../../services/daylight';
 import {
   RAIN_CHANCE_THRESHOLD,
@@ -79,9 +80,7 @@ export function WeatherBadge({ placement = 'map' }: WeatherBadgeProps): JSX.Elem
     return (
       <div className={`weather weather--muted${dove}`}>
         <span className="weather__head" aria-live="polite">
-          <span className="weather__icon" aria-hidden="true">
-            🌡️
-          </span>
+          <Icon name="thermometer" />
           <span className="weather__temp">Meteo…</span>
         </span>
       </div>
@@ -96,9 +95,7 @@ export function WeatherBadge({ placement = 'map' }: WeatherBadgeProps): JSX.Elem
         onClick={refresh}
         title={error ?? 'Meteo non disponibile'}
       >
-        <span className="weather__icon" aria-hidden="true">
-          🌡️
-        </span>
+        <Icon name="thermometer" />
         <span className="weather__temp">Meteo non disponibile</span>
       </button>
     );
@@ -123,13 +120,11 @@ export function WeatherBadge({ placement = 'map' }: WeatherBadgeProps): JSX.Elem
         className="weather__head"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={`Meteo a Pesaro: ${look.text}, ${Math.round(weather.temperature)} gradi.${
-          pioggia ? ` ${pioggia}.` : ''
-        } ${open ? 'Nascondi' : 'Mostra'} i dettagli`}
+        aria-label={`Meteo a Pesaro: ${look.text}, ${Math.round(weather.temperature)}°${
+          pioggia ? ` ${pioggia}` : ''
+        }. ${open ? 'Nascondi' : 'Mostra'} i dettagli`}
       >
-        <span className="weather__icon" aria-hidden="true">
-          {look.icon}
-        </span>
+        <Icon name={look.icon} size={22} />
         <span className="weather__temp">{Math.round(weather.temperature)}°</span>
         {pioggia ? <span className="weather__lead">{pioggia}</span> : null}
         {loading ? <span className="weather__dot" aria-label="Aggiornamento in corso" /> : null}
@@ -168,7 +163,7 @@ export function WeatherBadge({ placement = 'map' }: WeatherBadgeProps): JSX.Elem
             ) : null}
           </dl>
 
-          {vento ? <p className="weather__note">💨 {vento}</p> : null}
+          {vento ? <p className="weather__note"><Icon name="wind" size={18} /> {vento}</p> : null}
 
           {/*
             Qualita' dell'aria: indice europeo EAQI, con il colore ufficiale

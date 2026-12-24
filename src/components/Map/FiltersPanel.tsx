@@ -1,18 +1,20 @@
 /** Pannello "Mostra sulla mappa". */
+import type { IconName } from '../../config/icons';
+import { Icon } from '../UI';
 import { useAppStore, type LayerVisibility } from '../../store/useAppStore';
 
-const ROWS: { key: keyof LayerVisibility; label: string; icon: string }[] = [
-  { key: 'linee', label: 'Linee Bicipolitana', icon: '🚲' },
-  { key: 'ciclabili', label: 'Altre piste ciclabili (OSM)', icon: '〰️' },
-  { key: 'servizi', label: 'Servizi', icon: '🛠️' },
-  { key: 'fontanelle', label: 'Fontanelle', icon: '💧' },
-  { key: 'parcheggi', label: 'Parcheggi bici', icon: '🅿️' },
-  { key: 'officine', label: 'Officine e negozi', icon: '🔧' },
-  { key: 'noleggio', label: 'Noleggio', icon: '🔑' },
-  { key: 'parchi', label: 'Parchi e aree picnic', icon: '🌳' },
-  { key: 'belvedere', label: 'Belvedere', icon: '👁️' },
-  { key: 'ostacoli', label: 'Ostacoli', icon: '⚠️' },
-  { key: 'segnalazioni', label: 'Le mie segnalazioni', icon: '📌' },
+const ROWS: { key: keyof LayerVisibility; label: string; icon: IconName }[] = [
+  { key: 'linee', label: 'Linee Bicipolitana', icon: 'route' },
+  { key: 'ciclabili', label: 'Altre piste ciclabili (OSM)', icon: 'bike' },
+  { key: 'servizi', label: 'Servizi', icon: 'layers' },
+  { key: 'fontanelle', label: 'Fontanelle', icon: 'droplet' },
+  { key: 'parcheggi', label: 'Parcheggi bici', icon: 'parking' },
+  { key: 'officine', label: 'Officine e negozi', icon: 'wrench' },
+  { key: 'noleggio', label: 'Noleggio', icon: 'key' },
+  { key: 'parchi', label: 'Parchi e aree picnic', icon: 'trees' },
+  { key: 'belvedere', label: 'Belvedere', icon: 'eye' },
+  { key: 'ostacoli', label: 'Ostacoli', icon: 'fence' },
+  { key: 'segnalazioni', label: 'Le mie segnalazioni', icon: 'pin' },
 ];
 
 export function FiltersPanel(): JSX.Element {
@@ -33,7 +35,7 @@ export function FiltersPanel(): JSX.Element {
               checked={layers[row.key]}
               onChange={() => toggleLayer(row.key)}
             />
-            <span aria-hidden="true">{row.icon}</span>
+            <Icon name={row.icon} size={18} />
             <span>{row.label}</span>
           </label>
         ))}
@@ -52,7 +54,7 @@ export function FiltersPanel(): JSX.Element {
           onChange={toggleOnlyAlongRoute}
           disabled={!hasRoute}
         />
-        <span aria-hidden="true">🧭</span>
+        <Icon name="navigation" size={18} />
         <span>
           Solo lungo il percorso
           <small className="toggle-row__hint">

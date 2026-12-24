@@ -8,6 +8,7 @@
 import { useState } from 'react';
 
 import { REPORT_TYPES, createReport, type ReportType } from '../../services/reports';
+import { Icon } from '../UI';
 import { useAppStore } from '../../store/useAppStore';
 import type { LngLat } from '../../types';
 
@@ -31,7 +32,7 @@ export function ReportForm({ point, onClose }: ReportFormProps): JSX.Element {
       <h2 className="panel-title">Nuova segnalazione</h2>
 
       <p className="report-form__where">
-        📍 {point[1].toFixed(5)}, {point[0].toFixed(5)}
+        <Icon name="place" size={18} /> {point[1].toFixed(5)}, {point[0].toFixed(5)}
       </p>
 
       <div className="report-form__types" role="radiogroup" aria-label="Tipo di segnalazione">
@@ -45,7 +46,7 @@ export function ReportForm({ point, onClose }: ReportFormProps): JSX.Element {
             onClick={() => setType(option.type)}
             style={type === option.type ? { borderColor: option.color } : undefined}
           >
-            <span aria-hidden="true">{option.icon}</span>
+            <Icon name={option.icon} size={18} />
             <span>{option.label}</span>
           </button>
         ))}

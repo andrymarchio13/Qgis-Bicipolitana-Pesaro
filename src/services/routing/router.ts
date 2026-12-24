@@ -404,7 +404,7 @@ function buildRoute(
     // ne' "piu' tranquillo": dichiararlo con l'etichetta del profilo da cui
     // e' uscito direbbe una cosa falsa su come e' stato scelto.
     profileLabel: variant ? `Alternativa ${variant.index}` : profile.label,
-    profileIcon: variant ? '🔀' : profile.icon,
+    profileIcon: variant ? 'shuffle' : profile.icon,
     isVariant: variant !== null,
     distanceMeters: Math.round(distanceMeters),
     durationSeconds: Math.round(durationSeconds),
@@ -450,8 +450,8 @@ export function transportForDistance(distanceMeters: number): 'piedi' | 'bici' {
 
 /** Etichette del percorso diretto, secondo il mezzo con cui si percorre. */
 const DIRECT_LABELS = {
-  piedi: { id: 'piedi', label: 'A piedi', icon: '🚶' },
-  bici: { id: 'diretto', label: 'In bicicletta, fuori rete', icon: '🚲' },
+  piedi: { id: 'piedi', label: 'A piedi', icon: 'footprints' },
+  bici: { id: 'diretto', label: 'In bicicletta, fuori rete', icon: 'bike' },
 } as const;
 
 const directStartText = (
@@ -543,7 +543,7 @@ export function directRoute(
     id: 'piedi',
     profile: 'piedi',
     profileLabel: 'A piedi',
-    profileIcon: '🚶',
+    profileIcon: 'footprints',
     direct: true,
     destinationLabel,
     distanceMeters: Math.round(distanceMeters),

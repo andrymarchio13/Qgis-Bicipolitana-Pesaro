@@ -38,17 +38,16 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Bicipolitana Pesaro — Navigatore ciclabile',
+        name: 'Bicipolitana di Pesaro',
         short_name: 'Bicipolitana',
         description:
-          'Scopri le linee della Bicipolitana di Pesaro e calcola il tuo percorso in bicicletta.',
+          'Schema della rete, linee, fermate e coincidenze della Bicipolitana di Pesaro. Calcola il tuo percorso in bicicletta.',
         lang: 'it',
         start_url: base,
         scope: base,
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#ffffff',
-        theme_color: '#0a4a30',
+        theme_color: '#101f45',
         categories: ['travel', 'navigation', 'maps'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -99,7 +98,6 @@ export default defineConfig(({ mode }) => ({
               (url.host.includes('tiles.openfreemap.org') &&
                 !url.pathname.includes('/styles/') &&
                 !url.pathname.includes('/fonts/')) ||
-              url.host.includes('basemaps.cartocdn.com') ||
               url.host.includes('tile.openstreetmap.org'),
             handler: 'CacheFirst',
             options: {

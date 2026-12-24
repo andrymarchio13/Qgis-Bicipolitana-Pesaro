@@ -6,6 +6,7 @@
  * dataset informazioni su semafori, segnaletica o sensi di marcia nelle
  * rotatorie: quelle manovre non vengono quindi mai annunciate.
  */
+import type { IconName } from '../../config/icons';
 import {
   MIN_SEGMENT_LENGTH_METERS,
   SHARP_TURN_ANGLE_DEGREES,
@@ -53,22 +54,22 @@ const TURN_TEXT: Record<ManeuverType, string> = {
 };
 
 /** Icona/freccia associata alla manovra, usata dall'interfaccia. */
-export const MANEUVER_ARROW: Record<ManeuverType, string> = {
-  'walk-start': '🚶',
-  'walk-end': '🚶',
-  start: '●',
-  continue: '↑',
-  left: '←',
-  'slight-left': '↖',
-  right: '→',
-  'slight-right': '↗',
-  'sharp-left': '↰',
-  'sharp-right': '↱',
-  uturn: '↺',
-  'enter-line': '⇲',
-  'change-line': '⇄',
-  'leave-line': '⇱',
-  arrive: '🏁',
+export const MANEUVER_ICON: Record<ManeuverType, IconName> = {
+  'walk-start': 'footprints',
+  'walk-end': 'footprints',
+  start: 'navigation',
+  continue: 'arrow-up',
+  left: 'corner-left',
+  'slight-left': 'arrow-up-left',
+  right: 'corner-right',
+  'slight-right': 'arrow-up-right',
+  'sharp-left': 'corner-left',
+  'sharp-right': 'corner-right',
+  uturn: 'uturn',
+  'enter-line': 'route',
+  'change-line': 'repeat',
+  'leave-line': 'signpost',
+  arrive: 'flag',
 };
 
 /**
@@ -353,8 +354,8 @@ export function buildInstructions(
  * collegamento di chilometri si pedala, e mostrargli accanto un pedone
  * direbbe il contrario di quello che dice il testo.
  */
-export const maneuverIcon = (instruction: RouteInstruction): string =>
-  instruction.transport === 'bici' ? '🚲' : MANEUVER_ARROW[instruction.type];
+export const maneuverIcon = (instruction: RouteInstruction): IconName =>
+  instruction.transport === 'bici' ? 'bike' : MANEUVER_ICON[instruction.type];
 
 /**
  * Testo pronto per la schermata di navigazione.
@@ -403,7 +404,7 @@ export function routeRationale(route: Route): string {
     case 'safe':
       return 'Massimo peso a ciclabili e strade protette secondo i dati OSM.';
     default:
-      return 'Resta sulle linee ufficiali della Bicipolitana finché conviene.';
+      return 'Resta sulle linee della Bicipolitana finché conviene.';
   }
 }
 
@@ -416,7 +417,7 @@ export function routeRationale(route: Route): string {
  */
 export function connectorSummary(
   route: Route,
-): { meters: number; icon: string; label: string } | null {
+): { meters: number; icon: IconName; label: string } | null {
   const connectors = route.segments.filter((segment) => segment.kind === 'piedi');
   if (connectors.length === 0) return null;
 
@@ -425,17 +426,17 @@ export function connectorSummary(
   if (route.direct) {
     const meters = connectors.reduce((sum, segment) => sum + segment.distanceMeters, 0);
     return route.onFoot
-      ? { meters, icon: '🚶', label: 'a piedi, fuori dalla rete' }
-      : { meters, icon: '🚲', label: 'in bicicletta, fuori dalla rete' };
+      ? { meters, icon: 'footprints', label: 'a piedi, fuori dalla rete' }
+      : { meters, icon: 'bike', label: 'in bicicletta, fuori dalla rete' };
   }
 
   const meters = connectors.reduce((sum, segment) => sum + segment.distanceMeters, 0);
   const aPiedi = connectors.some((segment) => (segment.transport ?? 'piedi') === 'piedi');
   const inBici = connectors.some((segment) => segment.transport === 'bici');
 
-  if (aPiedi && inBici) return { meters, icon: '🔗', label: 'di collegamento' };
-  if (inBici) return { meters, icon: '🚲', label: 'di collegamento, fuori rete' };
-  return { meters, icon: '🚶', label: 'a piedi' };
+  if (aPiedi && inBici) return { meters, icon: 'link', label: 'di collegamento' };
+  if (inBici) return { meters, icon: 'bike', label: 'di collegamento, fuori rete' };
+  return { meters, icon: 'footprints', label: 'a piedi' };
 }
 
 function tailBearing(coords: LngLat[]): number | null {

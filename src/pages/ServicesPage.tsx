@@ -1,175 +1,144 @@
-/** Servizi, ostacoli e punti di svago, con modalità "Vicino a me". */
+/** Servizi, ostacoli e punti di svago, con ordinamento per distanza. */
 import { useMemo, useState } from 'react';
 
-import { Notice, Value } from '../components/UI';
-import { poiEmoji } from '../config/poi';
+import { PoiIcon, poiTitle } from '../components/Poi/PoiCards';
+import { PoiFacts } from '../components/Poi/PoiFacts';
+import { Icon, Notice, Spinner } from '../components/UI';
 import { useLocation } from '../hooks/useLocation';
 import { useAppStore } from '../store/useAppStore';
 import type { Poi, PoiKind } from '../types';
 import { formatDistance, haversine } from '../utils/geo';
 
-const TABS: { key: PoiKind; label: string; icon: string }[] = [
-  { key: 'servizio', label: 'Servizi', icon: '🛠️' },
-  { key: 'ostacolo', label: 'Ostacoli', icon: '⚠️' },
-  { key: 'svago', label: 'Svago', icon: '🌳' },
+const TABS: { key: PoiKind; label: string }[] = [
+  { key: 'servizio', label: 'Servizi' },
+  { key: 'ostacolo', label: 'Ostacoli' },
+  { key: 'svago', label: 'Svago' },
 ];
 
-export function ServicesPage(): JSX.Element {
+const byTitle = (a: Poi, b: Poi): number => {
+  // Chi ha un nome proprio viene prima: e' cio' che si riconosce.
+  if (Boolean(a.name) !== Boolean(b.name)) return a.name ? -1 : 1;
+  return poiTitle(a).localeCompare(poiTitle(b), 'it');
+};
+
+export function ServicesPage({ onNavigateTo }: { onNavigateTo: (poi: Poi) => void }): JSX.Element {
   const data = useAppStore((s) => s.data);
-  const setDestination = useAppStore((s) => s.setDestination);
+  const phase = useAppStore((s) => s.phase);
   const [tab, setTab] = useState<PoiKind>('servizio');
-  const [nearMe, setNearMe] = useState(false);
+  const [isNearMe, setNearMe] = useState(false);
   const location = useLocation();
 
+  const groups = useMemo(
+    () => ({
+      servizio: data?.services ?? [],
+      ostacolo: data?.obstacles ?? [],
+      svago: data?.leisure ?? [],
+    }),
+    [data],
+  );
+
   const items = useMemo(() => {
-    if (!data) return [];
-    const source =
-      tab === 'servizio' ? data.services : tab === 'ostacolo' ? data.obstacles : data.leisure;
+    const source = groups[tab];
+    if (!isNearMe || !location.position) return [...source].sort(byTitle);
+    const here: [number, number] = [location.position.lng, location.position.lat];
+    return source
+      .map((poi) => ({ ...poi, distanceMeters: haversine(here, [poi.lng, poi.lat]) }))
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+  }, [groups, tab, isNearMe, location.position]);
 
-    if (nearMe && location.position) {
-      const here: [number, number] = [location.position.lng, location.position.lat];
-      return source
-        .map((poi) => ({ ...poi, distanceMeters: haversine(here, [poi.lng, poi.lat]) }))
-        .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0));
+  const toggleNearMe = async (): Promise<void> => {
+    if (isNearMe) {
+      setNearMe(false);
+      return;
     }
+    if (await location.locate()) setNearMe(true);
+  };
 
-    return [...source].sort((a, b) =>
-      (a.name ?? a.categoryLabel).localeCompare(b.name ?? b.categoryLabel),
+  if (!data) {
+    return phase === 'error' ? <></> : (
+      <div className="panel-section">
+        <Spinner label="Carico i servizi…" />
+      </div>
     );
-  }, [data, tab, nearMe, location.position]);
-
-  if (!data) return <div className="panel-section">Caricamento…</div>;
+  }
 
   return (
     <>
       <section className="panel-section">
-        <h1 style={{ fontSize: 20, marginBottom: 10 }}>Servizi e punti di interesse</h1>
-
-        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-          {TABS.map((item) => (
+        <h1 className="panel-heading">Servizi lungo la rete</h1>
+        <div className="tabs" role="group" aria-label="Tipo di punto">
+          {TABS.map(({ key, label }) => (
             <button
-              key={item.key}
+              key={key}
               type="button"
-              className={`btn btn--sm ${tab === item.key ? 'btn--primary' : 'btn--ghost'}`}
-              onClick={() => setTab(item.key)}
-              aria-pressed={tab === item.key}
+              className="tab"
+              onClick={() => setTab(key)}
+              aria-pressed={tab === key}
             >
-              {item.icon} {item.label}
+              {label} <span className="tab__count">{groups[key].length}</span>
             </button>
           ))}
         </div>
-
         <button
           type="button"
-          className={`btn btn--block btn--sm ${nearMe ? 'btn--primary' : 'btn--ghost'}`}
-          onClick={async () => {
-            if (!nearMe) {
-              const position = await location.locate();
-              if (position) setNearMe(true);
-            } else {
-              setNearMe(false);
-            }
-          }}
+          className={`btn btn--block btn--sm ${isNearMe ? 'btn--primary' : 'btn--ghost'}`}
+          onClick={() => void toggleNearMe()}
+          aria-pressed={isNearMe}
         >
-          📍 {nearMe ? 'Ordinamento per distanza attivo' : 'Vicino a me'}
+          <Icon name="locate" size={18} />
+          {isNearMe ? 'Ordinati per distanza da te' : 'Ordina per distanza da me'}
         </button>
-
         {location.message ? (
-          <div style={{ marginTop: 10 }}>
-            <Notice variant="warning" icon="📡">
+          <div className="stack-gap">
+            <Notice variant="warning" icon="satellite">
               {location.message}
             </Notice>
           </div>
         ) : null}
       </section>
 
-      <section className="panel-section" style={{ padding: 0 }}>
+      <ul className="plain-list">
         {items.map((poi) => (
-          <PoiRow
-            key={poi.id}
-            poi={poi}
-            onNavigate={() =>
-              setDestination({
-                lng: poi.lng,
-                lat: poi.lat,
-                label: poi.name ?? poi.categoryLabel,
-                source: 'poi',
-              })
-            }
-          />
+          <PoiRow key={poi.id} poi={poi} onNavigate={() => onNavigateTo(poi)} />
         ))}
-        {items.length === 0 ? (
-          <p style={{ padding: 16, fontSize: 14, color: 'var(--ink-500)' }}>
-            Nessun elemento di questa categoria nei dati del progetto.
-          </p>
-        ) : null}
-      </section>
+      </ul>
+      {items.length === 0 ? (
+        <p className="panel-section muted">Nei dati non ci sono punti di questo tipo.</p>
+      ) : null}
     </>
   );
 }
 
 function PoiRow({ poi, onNavigate }: { poi: Poi; onNavigate: () => void }): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const tagEntries = Object.entries(poi.tags).filter(
-    ([key]) => !['full_id', 'osm_id', 'osm_type'].includes(key),
-  );
+  const setFocusPoint = useAppStore((s) => s.setFocusPoint);
+  const [isOpen, setOpen] = useState(false);
+
+  const toggle = (): void => {
+    if (!isOpen) setFocusPoint([poi.lng, poi.lat]);
+    setOpen(!isOpen);
+  };
 
   return (
-    <div style={{ borderBottom: '1px solid var(--border)' }}>
-      <button
-        type="button"
-        className="list-item"
-        style={{ borderBottom: 'none' }}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-      >
-        <span aria-hidden="true" style={{ fontSize: 20, width: 26, textAlign: 'center' }}>
-          {poiEmoji(poi.category)}
-        </span>
+    <li className="poi-entry">
+      <button type="button" className="list-item" onClick={toggle} aria-expanded={isOpen}>
+        <PoiIcon poi={poi} />
         <span className="list-item__text">
-          <span className="list-item__title">{poi.name ?? poi.categoryLabel}</span>
-          <span className="list-item__sub">
-            {poi.name ? poi.categoryLabel : 'Nome non presente nei dati'}
-            {poi.distanceMeters !== undefined ? ` · ${formatDistance(poi.distanceMeters)}` : ''}
-          </span>
+          <span className="list-item__title">{poiTitle(poi)}</span>
+          {poi.name ? <span className="list-item__sub">{poi.categoryLabel}</span> : null}
         </span>
-        <span aria-hidden="true" style={{ color: 'var(--ink-400)' }}>
-          {open ? '▾' : '›'}
-        </span>
+        {poi.distanceMeters !== undefined ? (
+          <span className="poi-row__distance">{formatDistance(poi.distanceMeters)}</span>
+        ) : null}
+        <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} size={18} />
       </button>
-
-      {open ? (
-        <div style={{ padding: '0 14px 14px' }}>
-          {poi.kind === 'ostacolo' ? (
-            <div style={{ marginBottom: 10 }}>
-              <Notice variant="warning" icon="⚠️">
-                <strong>{poi.categoryLabel}</strong>
-                <br />
-                Bicicletta: <Value>{poi.bicycleAccessLabel}</Value>
-                {poi.maxWidthMeters ? (
-                  <>
-                    <br />
-                    Larghezza massima: {poi.maxWidthMeters} m
-                  </>
-                ) : null}
-              </Notice>
-            </div>
-          ) : null}
-
-          <dl style={{ margin: '0 0 10px', display: 'grid', gap: 4, fontSize: 13 }}>
-            {tagEntries.map(([key, value]) => (
-              <div key={key} style={{ display: 'flex', gap: 8 }}>
-                <dt style={{ color: 'var(--ink-500)', minWidth: 130 }}>{key}</dt>
-                <dd style={{ margin: 0 }}>{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <button type="button" className="btn btn--primary btn--block btn--sm" onClick={onNavigate}>
+      {isOpen ? (
+        <div className="poi-entry__body">
+          <PoiFacts poi={poi} />
+          <button type="button" className="btn btn--primary btn--block" onClick={onNavigate}>
             Naviga qui
           </button>
         </div>
       ) : null}
-    </div>
+    </li>
   );
 }

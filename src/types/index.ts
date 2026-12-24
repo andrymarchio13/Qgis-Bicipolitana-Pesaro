@@ -7,6 +7,7 @@
  */
 
 /** Coordinata geografica [longitudine, latitudine] in EPSG:4326. */
+import type { IconName } from '../config/icons';
 import type { SurfaceShare } from '../services/surface';
 
 export type { SurfaceShare };
@@ -36,6 +37,8 @@ export interface Line {
   officialName: string | null;
   officialNameSource: string;
   color: string;
+  /** Colore della simbologia QGIS, quando `color` e' quello di presentazione. */
+  gisColor?: string;
   colorSource: string;
   colorNeedsConfirmation: boolean;
   colorConflictsWith: string[];
@@ -193,7 +196,7 @@ export type RoutingProfileId = 'bicipolitana' | 'fast' | 'quiet' | 'safe';
 export interface RoutingProfile {
   id: RoutingProfileId;
   label: string;
-  icon: string;
+  icon: IconName;
   description: string;
   /** Moltiplicatore del costo per gli archi della Bicipolitana (<1 = preferita). */
   bicipolitanaFactor: number;

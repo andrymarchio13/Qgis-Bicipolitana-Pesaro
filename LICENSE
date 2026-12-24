@@ -31,8 +31,8 @@ La licenza MIT si applica al CODICE di questo repository, non ai dati.
   https://www.openstreetmap.org/copyright
 - I dati della rete Bicipolitana provengono dal progetto GIS Pesaro2026 e
   restano soggetti alle condizioni della fonte (Comune di Pesaro).
-- Le mattonelle cartografiche sono © CARTO e soggette alle relative condizioni
-  d'uso: https://carto.com/attributions
+- Le mattonelle cartografiche sono servite da OpenFreeMap, su schema
+  OpenMapTiles e dati OpenStreetMap: https://openfreemap.org
 
 Chi riusa questo progetto deve mantenere le attribuzioni previste da quelle
 licenze.

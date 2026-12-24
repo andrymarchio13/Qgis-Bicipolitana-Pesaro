@@ -14,6 +14,7 @@
  * Per un ciclista non conta solo la temperatura: il vento e la pioggia
  * cambiano il viaggio piu' di qualsiasi altra cosa, e sono in primo piano.
  */
+import type { IconName } from '../config/icons';
 import {
   AIR_QUALITY_URL,
   PESARO_CENTER,
@@ -157,40 +158,40 @@ export function rainWindow(hours: HourForecast[]): RainWindow | null {
  * coperti ricadono su un testo che dichiara di non saperli tradurre, invece di
  * inventare una descrizione plausibile.
  */
-const WMO: Record<number, { text: string; icon: string; nightIcon?: string }> = {
-  0: { text: 'Sereno', icon: '☀️', nightIcon: '🌙' },
-  1: { text: 'Prevalentemente sereno', icon: '🌤️', nightIcon: '🌙' },
-  2: { text: 'Parzialmente nuvoloso', icon: '⛅', nightIcon: '☁️' },
-  3: { text: 'Coperto', icon: '☁️' },
-  45: { text: 'Nebbia', icon: '🌫️' },
-  48: { text: 'Nebbia con brina', icon: '🌫️' },
-  51: { text: 'Pioviggine leggera', icon: '🌦️' },
-  53: { text: 'Pioviggine', icon: '🌦️' },
-  55: { text: 'Pioviggine intensa', icon: '🌧️' },
-  56: { text: 'Pioviggine gelata', icon: '🌧️' },
-  57: { text: 'Pioviggine gelata intensa', icon: '🌧️' },
-  61: { text: 'Pioggia leggera', icon: '🌦️' },
-  63: { text: 'Pioggia', icon: '🌧️' },
-  65: { text: 'Pioggia forte', icon: '🌧️' },
-  66: { text: 'Pioggia gelata', icon: '🌧️' },
-  67: { text: 'Pioggia gelata forte', icon: '🌧️' },
-  71: { text: 'Neve leggera', icon: '🌨️' },
-  73: { text: 'Neve', icon: '🌨️' },
-  75: { text: 'Neve forte', icon: '❄️' },
-  77: { text: 'Granuli di neve', icon: '🌨️' },
-  80: { text: 'Rovesci leggeri', icon: '🌦️' },
-  81: { text: 'Rovesci', icon: '🌧️' },
-  82: { text: 'Rovesci violenti', icon: '⛈️' },
-  85: { text: 'Rovesci di neve', icon: '🌨️' },
-  86: { text: 'Rovesci di neve forti', icon: '❄️' },
-  95: { text: 'Temporale', icon: '⛈️' },
-  96: { text: 'Temporale con grandine', icon: '⛈️' },
-  99: { text: 'Temporale con grandine forte', icon: '⛈️' },
+const WMO: Record<number, { text: string; icon: IconName; nightIcon?: IconName }> = {
+  0: { text: 'Sereno', icon: 'sun', nightIcon: 'moon' },
+  1: { text: 'Prevalentemente sereno', icon: 'cloud-sun', nightIcon: 'moon' },
+  2: { text: 'Parzialmente nuvoloso', icon: 'cloud-sun', nightIcon: 'cloud-moon' },
+  3: { text: 'Coperto', icon: 'cloud' },
+  45: { text: 'Nebbia', icon: 'cloud-fog' },
+  48: { text: 'Nebbia con brina', icon: 'cloud-fog' },
+  51: { text: 'Pioviggine leggera', icon: 'cloud-drizzle' },
+  53: { text: 'Pioviggine', icon: 'cloud-drizzle' },
+  55: { text: 'Pioviggine intensa', icon: 'cloud-rain' },
+  56: { text: 'Pioviggine gelata', icon: 'cloud-rain' },
+  57: { text: 'Pioviggine gelata intensa', icon: 'cloud-rain' },
+  61: { text: 'Pioggia leggera', icon: 'cloud-drizzle' },
+  63: { text: 'Pioggia', icon: 'cloud-rain' },
+  65: { text: 'Pioggia forte', icon: 'cloud-rain' },
+  66: { text: 'Pioggia gelata', icon: 'cloud-rain' },
+  67: { text: 'Pioggia gelata forte', icon: 'cloud-rain' },
+  71: { text: 'Neve leggera', icon: 'cloud-snow' },
+  73: { text: 'Neve', icon: 'cloud-snow' },
+  75: { text: 'Neve forte', icon: 'snowflake' },
+  77: { text: 'Granuli di neve', icon: 'cloud-snow' },
+  80: { text: 'Rovesci leggeri', icon: 'cloud-drizzle' },
+  81: { text: 'Rovesci', icon: 'cloud-rain' },
+  82: { text: 'Rovesci violenti', icon: 'cloud-lightning' },
+  85: { text: 'Rovesci di neve', icon: 'cloud-snow' },
+  86: { text: 'Rovesci di neve forti', icon: 'snowflake' },
+  95: { text: 'Temporale', icon: 'cloud-lightning' },
+  96: { text: 'Temporale con grandine', icon: 'cloud-lightning' },
+  99: { text: 'Temporale con grandine forte', icon: 'cloud-lightning' },
 };
 
 export interface WeatherLook {
   text: string;
-  icon: string;
+  icon: IconName;
 }
 
 /** Descrizione e simbolo di un codice WMO. */
@@ -198,7 +199,7 @@ export function describeWeather(code: number, night = false): WeatherLook {
   const entry = WMO[code];
   if (!entry) {
     // Un codice fuori tabella non viene tradotto a caso: si dichiara.
-    return { text: 'Condizioni non riconosciute', icon: '❓' };
+    return { text: 'Condizioni non riconosciute', icon: 'question' };
   }
   return { text: entry.text, icon: night && entry.nightIcon ? entry.nightIcon : entry.icon };
 }

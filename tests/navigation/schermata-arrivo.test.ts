@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ArrivalSummary } from '../../src/components/Navigation/ArrivalSummary';
 import { buildTripSummary, type TripStats } from '../../src/services/tripSummary';
-import type { Line, Route } from '../../src/types';
+import type { Route } from '../../src/types';
 
 const percorso = (): Route =>
   ({
@@ -43,7 +43,6 @@ const rendi = (stats: TripStats): string =>
     createElement(ArrivalSummary, {
       route: percorso(),
       summary: buildTripSummary(percorso(), stats),
-      lines: new Map<string, Line>(),
       destinationLabel: 'Baia Flaminia',
       onClose: () => {},
     }),
@@ -58,7 +57,7 @@ describe('schermata di arrivo', () => {
 
   it('mostra i numeri misurati del viaggio', () => {
     const html = rendi(misura());
-    expect(html).toContain('3.2 km');
+    expect(html).toContain('3,2 km');
     expect(html).toContain('15 min');
     expect(html).toContain('13</b>'); // media, in km/h
     expect(html).toContain('72%');

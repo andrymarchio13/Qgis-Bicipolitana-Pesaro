@@ -13,6 +13,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 import { REPORT_ISSUE_URL } from '../../config';
+import { Icon } from './Icon';
 
 interface Props {
   children: ReactNode;
@@ -53,9 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="error-screen" role="alert">
         <div className="error-screen__box">
-          <span className="error-screen__icon" aria-hidden="true">
-            ⚠️
-          </span>
+          <Icon name="warning" size={40} className="error-screen__icon" />
           <h1>Qualcosa è andato storto</h1>
           <p>
             L’applicazione ha incontrato un errore imprevisto e non può continuare da
@@ -67,7 +66,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Ricarica la pagina
             </button>
             <button type="button" className="btn btn--subtle" onClick={this.handleReset}>
-              Torna alla mappa
+              Torna alla rete
             </button>
           </div>
 

@@ -37,10 +37,10 @@ const CADENCE_FULL_SPEED = 6;
 /** Sotto questa velocita' si considera fermo: il GPS non e' mai esattamente 0. */
 const STOPPED_SPEED = 0.4;
 
-const VERDE = '#1ba26d';
-const VERDE_SCURO = '#0f6b47';
-const VERDE_CHIARO = '#34d399';
-const SCURO = '#0b3d29';
+const COBALTO = '#2447a8';
+const COBALTO_SCURO = '#1a3583';
+const COBALTO_CHIARO = '#7d9bea';
+const SCURO = '#101f45';
 
 /**
  * Immagine animata di MapLibre, ridichiarata qui invece di importare il tipo
@@ -108,8 +108,8 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
 
   // --- Cono di direzione: dice dove si sta andando, come sulle mappe note.
   const cone = ctx.createLinearGradient(0, 0, 0, -46);
-  cone.addColorStop(0, 'rgba(27, 162, 109, 0.42)');
-  cone.addColorStop(1, 'rgba(27, 162, 109, 0)');
+  cone.addColorStop(0, 'rgba(36, 71, 168, 0.42)');
+  cone.addColorStop(1, 'rgba(36, 71, 168, 0)');
   ctx.fillStyle = cone;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -131,7 +131,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
 
   // Il velo verde lascia scoperto un anello bianco: e' quello che tiene il
   // segno leggibile anche sopra una macchia scura della cartografia.
-  ctx.fillStyle = 'rgba(27, 162, 109, 0.16)';
+  ctx.fillStyle = 'rgba(36, 71, 168, 0.16)';
   ctx.beginPath();
   ctx.arc(0, 0, 19, 0, Math.PI * 2);
   ctx.fill();
@@ -139,8 +139,8 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
   // --- Bicicletta. Dall'alto si vedono le due ruote in fila e il manubrio.
   roundedBar(ctx, 0, 13, 3.4, 13, SCURO); // ruota posteriore
   roundedBar(ctx, 0, -12, 3.4, 13, SCURO); // ruota anteriore
-  roundedBar(ctx, 0, 0, 2.6, 24, '#334155'); // telaio
-  roundedBar(ctx, 0, -9, 20, 3, '#334155'); // manubrio
+  roundedBar(ctx, 0, 0, 2.6, 24, '#101f45'); // telaio
+  roundedBar(ctx, 0, -9, 20, 3, '#101f45'); // manubrio
 
   /*
    * Il busto oscilla di poco e in fase con la pedalata: e' il dettaglio che
@@ -158,11 +158,11 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
    * proprio quello che questo segno deve mostrare.
    */
   const legOffset = (angle: number): number => (moving ? Math.cos(angle) * 4.5 : 0);
-  roundedBar(ctx, -6.2, 7 + legOffset(phase), 5, 15, VERDE_SCURO);
-  roundedBar(ctx, 6.2, 7 + legOffset(phase + Math.PI), 5, 15, VERDE_SCURO);
+  roundedBar(ctx, -6.2, 7 + legOffset(phase), 5, 15, COBALTO_SCURO);
+  roundedBar(ctx, 6.2, 7 + legOffset(phase + Math.PI), 5, 15, COBALTO_SCURO);
 
   // Braccia: dalle spalle alle estremita' del manubrio.
-  ctx.strokeStyle = VERDE_SCURO;
+  ctx.strokeStyle = COBALTO_SCURO;
   ctx.lineWidth = 3.2;
   ctx.lineCap = 'round';
   for (const side of [-1, 1]) {
@@ -173,7 +173,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
   }
 
   // Busto, piu' stretto delle gambe cosi' la pedalata resta scoperta.
-  roundedBar(ctx, 0, 1, 11, 16, VERDE);
+  roundedBar(ctx, 0, 1, 11, 16, COBALTO);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
   ctx.beginPath();
   ctx.ellipse(0, -1.5, 3, 4.5, 0, 0, Math.PI * 2);
@@ -181,7 +181,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
 
   // Casco. Una sola presa d'aria centrale: due, affiancate, a questa
   // dimensione si leggono come un paio d'occhi.
-  ctx.fillStyle = VERDE_CHIARO;
+  ctx.fillStyle = COBALTO_CHIARO;
   ctx.beginPath();
   ctx.arc(0, -6, 6, 0, Math.PI * 2);
   ctx.fill();

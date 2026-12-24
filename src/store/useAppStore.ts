@@ -28,7 +28,7 @@ import type {
   RoutingProfileId,
 } from '../types';
 
-export type LoadPhase = 'idle' | 'loading-data' | 'loading-graph' | 'ready' | 'error';
+export type LoadPhase = 'idle' | 'loading-data' | 'data-ready' | 'loading-graph' | 'ready' | 'error';
 
 export interface LayerVisibility {
   linee: boolean;
@@ -117,7 +117,10 @@ interface AppState {
   /** Punto che l'utente sta scegliendo cliccando sulla mappa. */
   pickingMode: 'origin' | 'destination' | 'report' | null;
 
+  /** Linee, punti e metadati: basta a mostrare la rete. */
   init: () => Promise<void>;
+  /** Grafo e motore di calcolo, piu' pesanti: servono solo a chi cerca un percorso. */
+  prepareRouting: () => Promise<void>;
   setOrigin: (location: Location | null) => void;
   setDestination: (location: Location | null) => void;
   swapEndpoints: () => void;
@@ -154,6 +157,11 @@ interface AppState {
  */
 let refineToken = 0;
 
+const loadErrorMessage = (error: unknown): string =>
+  error instanceof Error
+    ? `Non è stato possibile caricare i dati del progetto. ${error.message}`
+    : 'Non è stato possibile caricare i dati del progetto.';
+
 export const useAppStore = create<AppState>((set, get) => ({
   phase: 'idle',
   error: null,
@@ -180,29 +188,32 @@ export const useAppStore = create<AppState>((set, get) => ({
   pickingMode: null,
 
   async init() {
-    if (get().phase !== 'idle' && get().phase !== 'error') return;
+    if (get().data || get().phase === 'loading-data') return;
     set({ phase: 'loading-data', error: null });
     try {
-      const data = await loadProjectData();
-      set({ data, phase: 'loading-graph' });
+      set({ data: await loadProjectData(), phase: 'data-ready' });
+    } catch (error) {
+      set({ phase: 'error', error: loadErrorMessage(error) });
+    }
+  },
 
+  async prepareRouting() {
+    const { data, phase, router } = get();
+    if (!data || router || phase === 'loading-graph') return;
+    set({ phase: 'loading-graph', error: null });
+    try {
       const graph = await loadRoutingGraph();
       const graphIndex = new RoutingGraphIndex(graph);
-      const router = new BicipolitanaRouter(graphIndex, data.linesById);
-
       const streets = streetIndexFromGraph(graph.edges);
       const local = new LocalGeocodingProvider(data.pois, data.lines, streets);
-      const geocoder = new CompositeGeocodingProvider([local, new NominatimProvider()]);
-
-      set({ graphIndex, router, geocoder, phase: 'ready' });
-    } catch (error) {
       set({
-        phase: 'error',
-        error:
-          error instanceof Error
-            ? `Non è stato possibile caricare i dati del progetto. ${error.message}`
-            : 'Non è stato possibile caricare i dati del progetto.',
+        graphIndex,
+        router: new BicipolitanaRouter(graphIndex, data.linesById),
+        geocoder: new CompositeGeocodingProvider([local, new NominatimProvider()]),
+        phase: 'ready',
       });
+    } catch (error) {
+      set({ phase: 'error', error: loadErrorMessage(error) });
     }
   },
 

@@ -13,6 +13,7 @@
  * detto separatamente, come informazione che manca. Sommare le due cose
  * darebbe un numero spaventoso che nessuno ha misurato.
  */
+import { Icon } from '../UI';
 import { clockTime, darknessOnRoute } from '../../services/daylight';
 import { useWeather } from '../../hooks/useWeather';
 import type { Route } from '../../types';
@@ -42,7 +43,7 @@ export function DaylightNotice({ route }: DaylightNoticeProps): JSX.Element | nu
 
   return (
     <p className="daylight">
-      <span aria-hidden="true">🌇</span>{' '}
+      <Icon name="sunset" size={18} />
       <span>
         {buio.startsInDark ? (
           <>

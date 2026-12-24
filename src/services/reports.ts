@@ -20,6 +20,7 @@
  * percorsi in base a una nota non verificata sarebbe la cosa peggiore che
  * questa funzione potrebbe fare.
  */
+import type { IconName } from '../config/icons';
 import type { LngLat } from '../types';
 
 export type ReportType =
@@ -45,23 +46,23 @@ export interface UserReport {
 export const REPORT_TYPES: {
   type: ReportType;
   label: string;
-  icon: string;
+  icon: IconName;
   /** Colore del segno sulla mappa. */
   color: string;
 }[] = [
-  { type: 'buca', label: 'Buca o asfalto rotto', icon: '🕳️', color: '#b45309' },
-  { type: 'cantiere', label: 'Cantiere o strada chiusa', icon: '🚧', color: '#ea580c' },
-  { type: 'ostacolo', label: 'Ostacolo o barriera', icon: '⛔', color: '#dc2626' },
-  { type: 'pericolo', label: 'Punto pericoloso', icon: '⚠️', color: '#d97706' },
-  { type: 'fontanella_guasta', label: 'Fontanella guasta', icon: '🚱', color: '#0369a1' },
-  { type: 'utile', label: 'Punto utile', icon: '⭐', color: '#15803d' },
+  { type: 'buca', label: 'Buca o asfalto rotto', icon: 'construction', color: '#b45309' },
+  { type: 'cantiere', label: 'Cantiere o strada chiusa', icon: 'ban', color: '#ea580c' },
+  { type: 'ostacolo', label: 'Ostacolo o barriera', icon: 'fence', color: '#dc2626' },
+  { type: 'pericolo', label: 'Punto pericoloso', icon: 'warning', color: '#d97706' },
+  { type: 'fontanella_guasta', label: 'Fontanella guasta', icon: 'droplet-off', color: '#0369a1' },
+  { type: 'utile', label: 'Punto utile', icon: 'star', color: '#15803d' },
 ];
 
 const LOOK = new Map(REPORT_TYPES.map((t) => [t.type, t]));
 
 /** Aspetto di un tipo; un tipo sconosciuto non manda in crisi la mappa. */
 export function reportLook(type: ReportType): (typeof REPORT_TYPES)[number] {
-  return LOOK.get(type) ?? { type, label: 'Segnalazione', icon: '📍', color: '#6b7280' };
+  return LOOK.get(type) ?? { type, label: 'Segnalazione', icon: 'place', color: '#6b7280' };
 }
 
 /** Chiave in `localStorage`. Versionata: un formato futuro non legge questo. */

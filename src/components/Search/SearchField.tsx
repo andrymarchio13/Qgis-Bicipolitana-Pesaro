@@ -9,7 +9,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGeocoding } from '../../hooks/useGeocoding';
 import type { GeocodingResult, Location } from '../../types';
 import { formatDistance } from '../../utils/geo';
-import { Spinner } from '../UI';
+import type { IconName } from '../../config/icons';
+import { Icon, Spinner } from '../UI';
 
 export interface SearchFieldProps {
   role: 'origin' | 'destination';
@@ -29,11 +30,11 @@ export interface SearchFieldProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-const KIND_ICON: Record<GeocodingResult['kind'], string> = {
-  poi: '📍',
-  linea: '🚲',
-  indirizzo: '🏠',
-  luogo: '🗺️',
+const KIND_ICON: Record<GeocodingResult['kind'], IconName> = {
+  poi: 'place',
+  linea: 'route',
+  indirizzo: 'house',
+  luogo: 'map',
 };
 
 export function SearchField({
@@ -101,19 +102,21 @@ export function SearchField({
   const listId = `search-results-${role}`;
 
   return (
-    <div ref={wrapper} style={{ position: 'relative' }}>
+    <div ref={wrapper} className="search">
       {open ? (
-        <div className={`field field--active`}>
+        <div className="field field--active">
           <span className={`field__dot field__dot--${role}`} aria-hidden="true" />
           <input
             ref={input}
             type="text"
+            role="combobox"
             value={query}
             placeholder={placeholder}
             aria-label={label}
             aria-autocomplete="list"
             aria-expanded={results.length > 0}
             aria-controls={listId}
+            aria-activedescendant={activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
             autoComplete="off"
             onChange={(e) => {
               setQuery(e.target.value);
@@ -124,19 +127,18 @@ export function SearchField({
           {query ? (
             <button
               type="button"
-              className="icon-btn"
-              style={{ width: 32, height: 32, border: 'none' }}
+              className="icon-btn icon-btn--plain"
               onClick={() => clear()}
               aria-label="Cancella la ricerca"
             >
-              ✕
+              <Icon name="x" size={18} />
             </button>
           ) : null}
         </div>
       ) : (
         <button
           type="button"
-          className="field"
+          className={`field${value ? ' field--filled' : ''}`}
           onClick={() => {
             changeOpen(true);
             window.setTimeout(() => input.current?.focus(), 120);
@@ -149,50 +151,23 @@ export function SearchField({
               {value?.label ?? placeholder}
             </span>
           </span>
-          {value ? (
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label={`Rimuovi ${label.toLowerCase()}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.stopPropagation();
-                  onChange(null);
-                }
-              }}
-              style={{ color: 'var(--ink-400)', padding: 4 }}
-            >
-              ✕
-            </span>
-          ) : null}
         </button>
       )}
 
-      {open ? (
-        <div
-          id={listId}
-          role="listbox"
-          aria-label={`Risultati per ${label}`}
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: 0,
-            right: 0,
-            background: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius)',
-            boxShadow: 'var(--shadow-lg)',
-            zIndex: 30,
-            overflow: 'hidden',
-            maxHeight: 340,
-            overflowY: 'auto',
-          }}
+      {!open && value ? (
+        <button
+          type="button"
+          className="field__clear"
+          aria-label={`Rimuovi ${label.toLowerCase()}`}
+          onClick={() => onChange(null)}
         >
-          <div style={{ display: 'flex', gap: 8, padding: 10, borderBottom: '1px solid var(--border)' }}>
+          <Icon name="x" size={18} />
+        </button>
+      ) : null}
+
+      {open ? (
+        <div className="search__results">
+          <div className="search__tools">
             {onUseCurrentPosition ? (
               <button
                 type="button"
@@ -203,7 +178,7 @@ export function SearchField({
                 }}
                 disabled={locating}
               >
-                {locating ? '…' : '📍'} La mia posizione
+                <Icon name="locate" size={18} /> {locating ? 'Cerco la posizione…' : 'La mia posizione'}
               </button>
             ) : null}
             {onPickOnMap ? (
@@ -215,7 +190,7 @@ export function SearchField({
                   changeOpen(false);
                 }}
               >
-                🗺️ Scegli sulla mappa
+                <Icon name="map" size={18} /> Scegli sulla mappa
               </button>
             ) : null}
           </div>
@@ -223,36 +198,36 @@ export function SearchField({
           {loading ? <Spinner label="Ricerca in corso…" /> : null}
 
           {!loading && error ? (
-            <p style={{ padding: 14, fontSize: 13, color: 'var(--ink-500)' }}>{error}</p>
+            <p className="search__message">{error}</p>
           ) : null}
 
-          {results.map((result, index) => (
-            <button
-              key={result.id}
-              type="button"
-              role="option"
-              aria-selected={index === activeIndex}
-              className="list-item"
-              style={index === activeIndex ? { background: 'var(--brand-50)' } : undefined}
-              onClick={() => select(result)}
-            >
-              <span aria-hidden="true" style={{ fontSize: 18 }}>
-                {KIND_ICON[result.kind]}
-              </span>
-              <span className="list-item__text">
-                <span className="list-item__title">{result.label}</span>
-                <span className="list-item__sub">
-                  {result.sublabel ?? (result.source === 'locale' ? 'Dati del progetto' : 'Pesaro')}
-                  {result.distanceMeters !== undefined
-                    ? ` · ${formatDistance(result.distanceMeters)}`
-                    : ''}
+          <div id={listId} role="listbox" aria-label={`Risultati per ${label}`}>
+            {results.map((result, index) => (
+              <button
+                key={result.id}
+                id={`${listId}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={index === activeIndex}
+                className={`list-item${index === activeIndex ? ' is-active' : ''}`}
+                onClick={() => select(result)}
+              >
+                <Icon name={KIND_ICON[result.kind]} />
+                <span className="list-item__text">
+                  <span className="list-item__title">{result.label}</span>
+                  <span className="list-item__sub">
+                    {result.sublabel ?? (result.source === 'locale' ? 'Dati del progetto' : 'Pesaro')}
+                    {result.distanceMeters !== undefined
+                      ? `, a ${formatDistance(result.distanceMeters)}`
+                      : ''}
+                  </span>
                 </span>
-              </span>
-            </button>
-          ))}
+              </button>
+            ))}
+          </div>
 
           {!loading && !error && results.length === 0 && query.length >= 2 ? (
-            <p style={{ padding: 14, fontSize: 13, color: 'var(--ink-500)' }}>
+            <p className="search__message">
               Nessun risultato. Prova con il nome di una via, di un luogo o di una linea.
             </p>
           ) : null}

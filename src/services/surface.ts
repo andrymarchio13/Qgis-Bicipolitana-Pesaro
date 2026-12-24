@@ -12,6 +12,8 @@
  * troppi per farli sparire in un arrotondamento.
  */
 
+import type { IconName } from '../config/icons';
+
 export type SurfaceFamily = 'liscio' | 'pave' | 'sterrato' | 'altro' | 'ignoto';
 
 export interface SurfaceShare {
@@ -20,22 +22,22 @@ export interface SurfaceShare {
 }
 
 /** Come si presenta una famiglia di fondo, e cosa comporta pedalarci. */
-export const SURFACE_LOOK: Record<SurfaceFamily, { label: string; icon: string; note: string }> = {
-  liscio: { label: 'Asfalto e fondo liscio', icon: '🛣️', note: 'Adatto a qualsiasi bici.' },
+export const SURFACE_LOOK: Record<SurfaceFamily, { label: string; icon: IconName; note: string }> = {
+  liscio: { label: 'Asfalto e fondo liscio', icon: 'check', note: 'Adatto a qualsiasi bici.' },
   pave: {
     label: 'Pavé e sanpietrini',
-    icon: '🧱',
+    icon: 'layers',
     note: 'Fondo sconnesso: scomodo con gomme sottili.',
   },
   sterrato: {
     label: 'Sterrato, ghiaia, terra',
-    icon: '🌾',
+    icon: 'leaf',
     note: 'Meglio con gomme larghe; con la pioggia può essere fangoso.',
   },
-  altro: { label: 'Altri fondi', icon: '🪵', note: 'Passerelle in legno, grigliati metallici.' },
+  altro: { label: 'Altri fondi', icon: 'fence', note: 'Passerelle in legno, grigliati metallici.' },
   ignoto: {
     label: 'Fondo non dichiarato',
-    icon: '❔',
+    icon: 'question',
     note: 'I dati OSM non lo indicano: non vuol dire che sia sterrato, né che sia asfalto.',
   },
 };

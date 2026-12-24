@@ -1,0 +1,290 @@
+.panel-section {
+  padding: 20px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.panel-section:last-child {
+  border-bottom: 0;
+}
+
+.panel-section--focus {
+  background: var(--cobalt-wash);
+}
+
+.panel-section--focus .list-item {
+  padding-inline: 0;
+}
+
+.panel-heading {
+  margin-bottom: 16px;
+  font-size: var(--text-xl);
+}
+
+.panel-title {
+  margin-bottom: 12px;
+  font-size: var(--text-lg);
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panel-head h2 {
+  font-size: var(--text-lg);
+}
+
+.panel-head > :nth-last-child(2) {
+  flex: 1;
+}
+
+.panel-section .tabs {
+  margin-bottom: 12px;
+}
+
+.panel-section--focus .btn {
+  margin-top: 14px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: -10px 0 8px;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.line-summary {
+  margin-bottom: 18px;
+}
+
+.line-summary__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.line-summary__title {
+  font-size: var(--text-xl);
+}
+
+.line-summary__route {
+  margin: 10px 0 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.facts {
+  display: flex;
+  gap: 32px;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.facts dd {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.connections,
+.badge-row,
+.preferred {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.connections {
+  margin-top: 18px;
+  font-size: var(--text-sm);
+}
+
+.connections span:first-child {
+  margin-right: 4px;
+}
+
+.badge-btn {
+  padding: 5px;
+  border: 0;
+  background: none;
+}
+
+.badge-row {
+  gap: 0;
+  margin: 0 -5px;
+}
+
+.preferred {
+  margin-top: 14px;
+  font-size: var(--text-sm);
+}
+
+.preferred > span:nth-child(2) {
+  flex: 1;
+}
+
+/* La linea distesa: ogni fermata poggia sul tratto del suo colore. */
+.strip__title {
+  margin: 18px 0 8px;
+  font-size: var(--text-base);
+}
+
+.strip__stop {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(36px, auto);
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 0;
+}
+
+.strip__stop::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 8px;
+  width: 8px;
+  border-inline: 1px solid var(--line-edge);
+  background: var(--line);
+  content: '';
+}
+
+.strip__stop:first-child::before {
+  top: 24px;
+}
+
+.strip__stop:last-child::before {
+  bottom: auto;
+  height: 24px;
+}
+
+.strip__mark {
+  position: relative;
+  justify-self: center;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.strip__stop--interchange .strip__mark {
+  width: 20px;
+  height: 20px;
+  border-width: 4px;
+}
+
+.strip__stop--terminus .strip__mark {
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle, var(--ink) 34%, #fff 38%);
+}
+
+.strip__name {
+  color: var(--ink);
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.strip__name:hover {
+  text-decoration: underline;
+}
+
+.strip__stop:first-child .strip__name,
+.strip__stop:last-child .strip__name,
+.strip__stop--interchange .strip__name {
+  font-weight: 700;
+}
+
+.strip__km {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.strip__transfers {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 6px;
+}
+
+.strip__transfers a {
+  padding: 3px 0;
+}
+
+.poi-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--cobalt-wash);
+  color: var(--cobalt);
+}
+
+.poi-icon--ostacolo {
+  background: var(--warning-wash);
+  color: #8c3a08;
+}
+
+.poi-icon--svago {
+  background: #e2f3ea;
+  color: #0b5b3b;
+}
+
+.poi-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.poi-row:last-child {
+  border-bottom: 0;
+}
+
+.poi-row__distance {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.poi-entry {
+  border-bottom: 1px solid var(--rule);
+}
+
+.poi-entry__body {
+  padding: 4px 20px 20px 70px;
+}
+
+.poi-entry__body .btn {
+  margin-top: 14px;
+}
+
+.notes {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  list-style: disc;
+}

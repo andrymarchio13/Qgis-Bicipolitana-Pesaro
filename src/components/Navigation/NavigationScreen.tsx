@@ -14,7 +14,7 @@ import type { UserPosition } from '../../hooks/useLocation';
 import type { UseNavigationResult } from '../../hooks/useNavigation';
 import { useVoiceGuidance } from '../../hooks/useVoiceGuidance';
 import { MapView } from '../Map/MapView';
-import { LineBadge, Notice } from '../UI';
+import { Icon, LineBadge, Notice } from '../UI';
 import { WeatherBadge } from '../Weather/WeatherBadge';
 import { ArrivalSummary } from './ArrivalSummary';
 
@@ -49,7 +49,6 @@ export function NavigationScreen({
     : null;
   const activeLineId = navigation.currentInstruction?.lineId ?? null;
   const activeLine = activeLineId ? lines.get(activeLineId) : undefined;
-  const bannerColor = activeLine?.color ?? 'var(--brand-800)';
 
   /*
    * Il riepilogo del viaggio si costruisce mentre si pedala, non all'arrivo:
@@ -76,25 +75,8 @@ export function NavigationScreen({
 
   return (
     <div className="nav-screen">
-      <div className="nav-screen__banner" style={{ background: bannerColor }}>
-        <button
-          type="button"
-          onClick={onExit}
-          aria-label="Torna indietro"
-          style={{
-            background: 'rgb(255 255 255 / 0.18)',
-            border: 'none',
-            color: '#fff',
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            fontSize: 18,
-          }}
-        >
-          ←
-        </button>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="nav-screen__banner">
+        <div className="nav-screen__text">
           {navigation.arrived ? (
             <div className="nav-screen__instruction">Sei arrivato a destinazione</div>
           ) : (
@@ -122,40 +104,22 @@ export function NavigationScreen({
                 ? voiceTitle(voice.voiceName, voice.isMale, voice.hasItalianVoice)
                 : 'Le indicazioni non vengono lette ad alta voce'
             }
-            style={{
-              background: 'rgb(255 255 255 / 0.18)',
-              border: 'none',
-              color: '#fff',
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              fontSize: 18,
-              flexShrink: 0,
-            }}
+            className="nav-screen__btn"
           >
-            {voice.enabled ? '🔊' : '🔇'}
+            <Icon name={voice.enabled ? 'volume' : 'volume-off'} size={24} />
           </button>
         ) : null}
 
         <div className="nav-screen__arrow" aria-hidden="true">
-          {instruction ? maneuverIcon(instruction) : '↑'}
+          <Icon name={instruction ? maneuverIcon(instruction) : 'arrow-up'} size={52} />
         </div>
       </div>
 
       {activeLineId ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '8px 16px',
-            background: 'var(--surface)',
-            borderBottom: '1px solid var(--border)',
-          }}
-        >
-          <LineBadge id={activeLineId} line={activeLine} size="sm" />
-          <span style={{ fontSize: 13, color: 'var(--ink-500)' }}>
-            Stai percorrendo la {activeLine?.officialName ? `Linea ${activeLineId} — ${activeLine.officialName}` : `Linea ${activeLineId}`}
+        <div className="nav-screen__line">
+          <LineBadge id={activeLineId} size="sm" />
+          <span>
+            Stai percorrendo la {activeLine?.officialName ? `Linea ${activeLineId}, ${activeLine.officialName}` : `Linea ${activeLineId}`}
           </span>
         </div>
       ) : null}
@@ -175,18 +139,18 @@ export function NavigationScreen({
         />
 
         {(navigation.offRoute || navigation.rerouting || gpsMessage) && (
-          <div style={{ position: 'absolute', left: 12, right: 12, top: 12, zIndex: 5 }}>
+          <div className="nav-screen__alerts">
             {navigation.rerouting ? (
-              <Notice variant="info" icon="🔄">
+              <Notice variant="info" icon="refresh">
                 Ricalcolo del percorso in corso…
               </Notice>
             ) : navigation.offRoute ? (
-              <Notice variant="warning" icon="⚠️">
+              <Notice variant="warning">
                 Stai uscendo dal percorso ({formatDistance(navigation.offRouteMeters)} di scostamento).
                 Il ricalcolo parte automaticamente se continui su questa strada.
               </Notice>
             ) : gpsMessage ? (
-              <Notice variant="warning" icon="📡">
+              <Notice variant="warning" icon="satellite">
                 {gpsMessage}
               </Notice>
             ) : null}
@@ -205,7 +169,6 @@ export function NavigationScreen({
         <ArrivalSummary
           route={route}
           summary={summary}
-          lines={lines}
           destinationLabel={destinationLabel ?? route.destinationLabel ?? null}
           onClose={onExit}
         />
@@ -220,7 +183,7 @@ export function NavigationScreen({
           <b>{formatDuration(navigation.remainingSeconds)}</b>
           <span>tempo residuo (stima)</span>
         </div>
-        <button type="button" className="btn btn--ghost btn--sm" style={{ marginLeft: 'auto' }} onClick={onExit}>
+        <button type="button" className="btn btn--ghost nav-screen__end" onClick={onExit}>
           Termina
         </button>
       </div>
@@ -250,36 +213,19 @@ const isWalkLeg = (instruction: RouteInstruction): boolean =>
   instruction.type === 'walk-start' || instruction.type === 'walk-end';
 
 /** Elenco completo delle istruzioni, mostrato nel pannello dei risultati. */
-export function InstructionList({ route, lines }: { route: Route; lines: Map<string, Line> }): JSX.Element {
+export function InstructionList({ route }: { route: Route }): JSX.Element {
   return (
-    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+    <ol className="steps">
       {route.instructions.map((instruction) => (
         <li
           key={instruction.index}
-          style={{
-            display: 'flex',
-            gap: 12,
-            padding: '10px 0',
-            borderBottom: '1px solid var(--border)',
-            alignItems: 'flex-start',
-          }}
         >
-          <span
-            aria-hidden="true"
-            style={{
-              fontSize: 18,
-              width: 26,
-              textAlign: 'center',
-              color: instruction.color ?? 'var(--ink-500)',
-            }}
-          >
-            {maneuverIcon(instruction)}
-          </span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 14 }}>{formatInstruction(instruction)}</span>
+          <Icon name={maneuverIcon(instruction)} size={22} />
+          <span className="steps__text">
+            <span>{formatInstruction(instruction)}</span>
             {instruction.lineId ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                <LineBadge id={instruction.lineId} line={lines.get(instruction.lineId)} size="sm" />
+              <span>
+                <LineBadge id={instruction.lineId} size="sm" />
               </span>
             ) : isWalkLeg(instruction) ? (
               /*
@@ -287,13 +233,13 @@ export function InstructionList({ route, lines }: { route: Route; lines: Map<str
                * in un avviso sul percorso: chi legge la vede nel momento in cui
                * le serve, e chi non ha tratti a piedi non la legge affatto.
                */
-              <span style={{ display: 'block', fontSize: 12, color: 'var(--ink-500)' }}>
+              <span className="steps__note">
                 {route.walkingRouted
                   ? 'Collegamento fuori dai dati del progetto, calcolato su OpenStreetMap'
                   : 'Collegamento in linea d’aria, non un percorso calcolato'}
               </span>
             ) : instruction.streetName && !instruction.text.includes(instruction.streetName) ? (
-              <span style={{ display: 'block', fontSize: 12, color: 'var(--ink-500)' }}>
+              <span className="steps__note">
                 {instruction.streetName}
               </span>
             ) : null}

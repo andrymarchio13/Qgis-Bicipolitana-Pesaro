@@ -18,7 +18,7 @@ import {
 } from '../../services/itinerary';
 import { useAppStore } from '../../store/useAppStore';
 import type { Route } from '../../types';
-import { Notice } from '../UI';
+import { Icon, Notice } from '../UI';
 
 // ---------------------------------------------------------------------------
 // Esportazione
@@ -42,7 +42,7 @@ export function ItineraryExport({ route }: ItineraryExportProps): JSX.Element {
           'application/json',
           serializeItinerary(itinerary),
         );
-        setFeedback('Itinerario salvato. Puoi riaprirlo dalla schermata iniziale con «Apri itinerario».');
+        setFeedback('Itinerario salvato. Puoi riaprirlo dalla pagina Percorso con «Apri itinerario».');
       } else {
         downloadText(
           itineraryFileName(origin, destination, 'gpx'),
@@ -56,30 +56,28 @@ export function ItineraryExport({ route }: ItineraryExportProps): JSX.Element {
   );
 
   return (
-    <div style={{ marginTop: 12 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <div className="stack-gap">
+      <div className="btn-row">
         <button
           type="button"
           className="btn btn--subtle btn--sm"
-          style={{ flex: '1 1 140px' }}
           onClick={() => save('app')}
           title="Salva questo itinerario in un file, per riaprirlo più avanti"
         >
-          💾 Salva itinerario
+          <Icon name="save" size={18} /> Salva itinerario
         </button>
         <button
           type="button"
           className="btn btn--ghost btn--sm"
-          style={{ flex: '1 1 140px' }}
           onClick={() => save('gpx')}
           title="Esporta la traccia in formato GPX, per usarla in un’altra applicazione"
         >
-          📤 Esporta GPX
+          <Icon name="download" size={18} /> Esporta GPX
         </button>
       </div>
 
       {feedback ? (
-        <p style={{ fontSize: 12, color: 'var(--ink-500)', marginTop: 8 }}>{feedback}</p>
+        <p className="hint" role="status">{feedback}</p>
       ) : null}
     </div>
   );
@@ -129,15 +127,14 @@ export function ItineraryImport(): JSX.Element {
       <button
         type="button"
         className="btn btn--ghost btn--block btn--sm"
-        style={{ marginTop: 10 }}
         onClick={() => inputRef.current?.click()}
       >
-        📂 Apri itinerario salvato
+        <Icon name="folder" size={18} /> Apri itinerario salvato
       </button>
 
       {error ? (
-        <div style={{ marginTop: 10 }}>
-          <Notice variant="danger" icon="⚠️">
+        <div className="stack-gap">
+          <Notice variant="danger">
             {error}
           </Notice>
         </div>

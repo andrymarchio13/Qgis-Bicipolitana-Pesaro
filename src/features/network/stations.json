@@ -1,0 +1,933 @@
+{
+ "partLengthsKm": {
+  "1": [
+   3.83
+  ],
+  "2": [
+   6.25
+  ],
+  "3": [
+   9.54
+  ],
+  "4": [
+   2.58
+  ],
+  "5": [
+   1.74,
+   4.47
+  ],
+  "6": [
+   1.15
+  ],
+  "7": [
+   2.93,
+   2.42
+  ],
+  "8": [
+   1.8
+  ],
+  "9": [
+   2.25
+  ],
+  "10": [
+   2.44
+  ],
+  "11": [
+   2.64
+  ],
+  "12": [
+   1.53
+  ],
+  "13": [
+   6.15
+  ],
+  "A": [
+   6.26
+  ],
+  "B": [
+   3.03
+  ]
+ },
+ "stations": [
+  {
+   "id": "napoli",
+   "name": "Viale Napoli",
+   "lng": 12.907742,
+   "lat": 43.921038,
+   "stops": [
+    {
+     "line": "1",
+     "part": 0,
+     "km": 3.83,
+     "terminus": true
+    },
+    {
+     "line": "2",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "repubblica",
+   "name": "Viale della Repubblica",
+   "lng": 12.917965,
+   "lat": 43.913749,
+   "stops": [
+    {
+     "line": "1",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    },
+    {
+     "line": "2",
+     "part": 0,
+     "km": 1.15,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "matteotti",
+   "name": "Piazzale Matteotti",
+   "lng": 12.915073,
+   "lat": 43.908791,
+   "stops": [
+    {
+     "line": "1",
+     "part": 0,
+     "km": 0.69,
+     "terminus": false
+    },
+    {
+     "line": "4",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "bramante",
+   "name": "Viale Bramante",
+   "lng": 12.907455,
+   "lat": 43.905885,
+   "stops": [
+    {
+     "line": "1",
+     "part": 0,
+     "km": 1.56,
+     "terminus": false
+    },
+    {
+     "line": "6",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    },
+    {
+     "line": "8",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "falcone",
+   "name": "Piazzale Falcone e Borsellino",
+   "lng": 12.906109,
+   "lat": 43.90638,
+   "stops": [
+    {
+     "line": "1",
+     "part": 0,
+     "km": 1.69,
+     "terminus": false
+    },
+    {
+     "line": "11",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "marche",
+   "name": "Strada delle Marche",
+   "lng": 12.931816,
+   "lat": 43.903851,
+   "stops": [
+    {
+     "line": "2",
+     "part": 0,
+     "km": 2.74,
+     "terminus": false
+    },
+    {
+     "line": "5",
+     "part": 1,
+     "km": 0.05,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "loreto",
+   "name": "Largo Madonna di Loreto",
+   "lng": 12.917554,
+   "lat": 43.904796,
+   "stops": [
+    {
+     "line": "4",
+     "part": 0,
+     "km": 0.63,
+     "terminus": false
+    },
+    {
+     "line": "5",
+     "part": 1,
+     "km": 1.36,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "belgioioso",
+   "name": "Via Belgioioso",
+   "lng": 12.910547,
+   "lat": 43.896041,
+   "stops": [
+    {
+     "line": "5",
+     "part": 1,
+     "km": 2.55,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 5.42,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 5.39,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "lubiana",
+   "name": "Via Lubiana",
+   "lng": 12.908353,
+   "lat": 43.891407,
+   "stops": [
+    {
+     "line": "5",
+     "part": 1,
+     "km": 3.15,
+     "terminus": false
+    },
+    {
+     "line": "7",
+     "part": 1,
+     "km": 2.42,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "goito",
+   "name": "Via Goito",
+   "lng": 12.899389,
+   "lat": 43.893098,
+   "stops": [
+    {
+     "line": "7",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    },
+    {
+     "line": "7",
+     "part": 1,
+     "km": 1.66,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "volontari",
+   "name": "Via Volontari del Sangue",
+   "lng": 12.898604,
+   "lat": 43.892036,
+   "stops": [
+    {
+     "line": "5",
+     "part": 0,
+     "km": 1.22,
+     "terminus": false
+    },
+    {
+     "line": "7",
+     "part": 0,
+     "km": 0.14,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "nanterre",
+   "name": "Via Nanterre",
+   "lng": 12.895076,
+   "lat": 43.893791,
+   "stops": [
+    {
+     "line": "5",
+     "part": 0,
+     "km": 1.72,
+     "terminus": true
+    },
+    {
+     "line": "7",
+     "part": 0,
+     "km": 0.49,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "castagni",
+   "name": "Strada Pantano Castagni",
+   "lng": 12.9095,
+   "lat": 43.887537,
+   "stops": [
+    {
+     "line": "5",
+     "part": 1,
+     "km": 3.73,
+     "terminus": false
+    },
+    {
+     "line": "B",
+     "part": 0,
+     "km": 1.01,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "miralfiore",
+   "name": "Via del Miralfiore",
+   "lng": 12.904575,
+   "lat": 43.903806,
+   "stops": [
+    {
+     "line": "7",
+     "part": 1,
+     "km": 0.0,
+     "terminus": true
+    },
+    {
+     "line": "8",
+     "part": 0,
+     "km": 0.32,
+     "terminus": false
+    },
+    {
+     "line": "9",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "cimarosa",
+   "name": "Via Cimarosa",
+   "lng": 12.900274,
+   "lat": 43.901224,
+   "stops": [
+    {
+     "line": "7",
+     "part": 1,
+     "km": 0.45,
+     "terminus": false
+    },
+    {
+     "line": "8",
+     "part": 0,
+     "km": 0.78,
+     "terminus": false
+    },
+    {
+     "line": "9",
+     "part": 0,
+     "km": 0.47,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "solferino",
+   "name": "Via Solferino",
+   "lng": 12.898604,
+   "lat": 43.899127,
+   "stops": [
+    {
+     "line": "7",
+     "part": 1,
+     "km": 0.79,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 4.34,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 4.32,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "ponchielli",
+   "name": "Via Ponchielli",
+   "lng": 12.897856,
+   "lat": 43.899487,
+   "stops": [
+    {
+     "line": "8",
+     "part": 0,
+     "km": 1.06,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 4.27,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 4.25,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "arezzo",
+   "name": "Via Guido d’Arezzo",
+   "lng": 12.893567,
+   "lat": 43.89497,
+   "stops": [
+    {
+     "line": "7",
+     "part": 0,
+     "km": 0.68,
+     "terminus": false
+    },
+    {
+     "line": "8",
+     "part": 0,
+     "km": 1.8,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "respighi",
+   "name": "Via Respighi",
+   "lng": 12.894103,
+   "lat": 43.902115,
+   "stops": [
+    {
+     "line": "9",
+     "part": 0,
+     "km": 1.16,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 3.85,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 3.82,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "gradara",
+   "name": "Via Gradara",
+   "lng": 12.891211,
+   "lat": 43.904013,
+   "stops": [
+    {
+     "line": "3",
+     "part": 0,
+     "km": 2.97,
+     "terminus": false
+    },
+    {
+     "line": "10",
+     "part": 0,
+     "km": 1.0,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 3.52,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 3.51,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "ascoli",
+   "name": "Largo Ascoli Piceno",
+   "lng": 12.889677,
+   "lat": 43.905453,
+   "stops": [
+    {
+     "line": "10",
+     "part": 0,
+     "km": 0.72,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 3.26,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 3.25,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "milano",
+   "name": "Via Milano",
+   "lng": 12.894515,
+   "lat": 43.908638,
+   "stops": [
+    {
+     "line": "10",
+     "part": 0,
+     "km": 0.16,
+     "terminus": false
+    },
+    {
+     "line": "11",
+     "part": 0,
+     "km": 1.03,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "ponte",
+   "name": "Ponte 25 Aprile",
+   "lng": 12.897158,
+   "lat": 43.908053,
+   "stops": [
+    {
+     "line": "3",
+     "part": 0,
+     "km": 2.31,
+     "terminus": false
+    },
+    {
+     "line": "11",
+     "part": 0,
+     "km": 0.76,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "gagarin",
+   "name": "Via Gagarin",
+   "lng": 12.878245,
+   "lat": 43.908683,
+   "stops": [
+    {
+     "line": "3",
+     "part": 0,
+     "km": 4.63,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 2.21,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 2.2,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "timavo",
+   "name": "Strada Timavo",
+   "lng": 12.875004,
+   "lat": 43.908476,
+   "stops": [
+    {
+     "line": "12",
+     "part": 0,
+     "km": 1.35,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 1.95,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 1.93,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "cardinali",
+   "name": "Pista Cardinali",
+   "lng": 12.876001,
+   "lat": 43.90782,
+   "stops": [
+    {
+     "line": "3",
+     "part": 0,
+     "km": 4.86,
+     "terminus": false
+    },
+    {
+     "line": "12",
+     "part": 0,
+     "km": 1.53,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "mondini",
+   "name": "Via Mondini",
+   "lng": 12.870952,
+   "lat": 43.908998,
+   "stops": [
+    {
+     "line": "12",
+     "part": 0,
+     "km": 0.93,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 1.45,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 1.43,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "chienti",
+   "name": "Via Chienti",
+   "lng": 12.866962,
+   "lat": 43.911473,
+   "stops": [
+    {
+     "line": "12",
+     "part": 0,
+     "km": 0.24,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 0.76,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 0.76,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "paganini",
+   "name": "Via Paganini",
+   "lng": 12.88504,
+   "lat": 43.895609,
+   "stops": [
+    {
+     "line": "9",
+     "part": 0,
+     "km": 2.25,
+     "terminus": true
+    },
+    {
+     "line": "10",
+     "part": 0,
+     "km": 2.44,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "mancini",
+   "name": "Strada Fornace Mancini",
+   "lng": 12.860579,
+   "lat": 43.916134,
+   "stops": [
+    {
+     "line": "13",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "sejore",
+   "name": "Lungomare Fosso Sejore",
+   "lng": 12.962086,
+   "lat": 43.880969,
+   "stops": [
+    {
+     "line": "2",
+     "part": 0,
+     "km": 6.25,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "parigi",
+   "name": "Viale Parigi",
+   "lng": 12.897207,
+   "lat": 43.921569,
+   "stops": [
+    {
+     "line": "3",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "fornace",
+   "name": "Strada della Fornace Vecchia",
+   "lng": 12.840296,
+   "lat": 43.895519,
+   "stops": [
+    {
+     "line": "3",
+     "part": 0,
+     "km": 9.54,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "paciotti",
+   "name": "Via Paciotti",
+   "lng": 12.926879,
+   "lat": 43.891947,
+   "stops": [
+    {
+     "line": "4",
+     "part": 0,
+     "km": 2.58,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "castagni-sud",
+   "name": "Strada Pantano Castagni sud",
+   "lng": 12.905136,
+   "lat": 43.882075,
+   "stops": [
+    {
+     "line": "5",
+     "part": 1,
+     "km": 4.47,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "dandolo",
+   "name": "Via Pantano",
+   "lng": 12.908652,
+   "lat": 43.897426,
+   "stops": [
+    {
+     "line": "6",
+     "part": 0,
+     "km": 1.15,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "parlotti",
+   "name": "Via Parlotti",
+   "lng": 12.873134,
+   "lat": 43.88814,
+   "stops": [
+    {
+     "line": "7",
+     "part": 0,
+     "km": 2.93,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "montenevoso",
+   "name": "Via Montenevoso",
+   "lng": 12.895574,
+   "lat": 43.909871,
+   "stops": [
+    {
+     "line": "10",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "fabbrecce",
+   "name": "Via Santa Maria Fabbrecce",
+   "lng": 12.877098,
+   "lat": 43.910942,
+   "stops": [
+    {
+     "line": "11",
+     "part": 0,
+     "km": 2.64,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "liri",
+   "name": "Via Liri",
+   "lng": 12.869381,
+   "lat": 43.91024,
+   "stops": [
+    {
+     "line": "12",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "ferraris",
+   "name": "Via Ferraris",
+   "lng": 12.919498,
+   "lat": 43.896851,
+   "stops": [
+    {
+     "line": "13",
+     "part": 0,
+     "km": 6.15,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "kennedy",
+   "name": "Via Kennedy",
+   "lng": 12.921169,
+   "lat": 43.897328,
+   "stops": [
+    {
+     "line": "A",
+     "part": 0,
+     "km": 6.26,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "bonini",
+   "name": "Via Bonini",
+   "lng": 12.899402,
+   "lat": 43.890066,
+   "stops": [
+    {
+     "line": "B",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "lombroso",
+   "name": "Via Lombroso",
+   "lng": 12.932464,
+   "lat": 43.887105,
+   "stops": [
+    {
+     "line": "B",
+     "part": 0,
+     "km": 3.03,
+     "terminus": true
+    }
+   ]
+  }
+ ]
+}

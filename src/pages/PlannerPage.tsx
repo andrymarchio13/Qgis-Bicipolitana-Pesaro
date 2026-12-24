@@ -1,8 +1,8 @@
 /**
- * Schermata principale: scelta di origine e destinazione, calcolo dei
+ * Calcolo del percorso: scelta di origine e destinazione, calcolo dei
  * percorsi, alternative e avvio della navigazione.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { FiltersPanel } from '../components/Map/FiltersPanel';
 import { ItineraryExport, ItineraryImport } from '../components/Routing/Itinerary';
@@ -11,25 +11,25 @@ import { RoadAhead } from '../components/Routing/RoadAhead';
 import { RouteCard } from '../components/Routing/RouteCard';
 import { SearchField } from '../components/Search/SearchField';
 import { InstructionList } from '../components/Navigation/NavigationScreen';
-import { LineBadge, Notice, Spinner } from '../components/UI';
+import { Icon, LineBadge, Notice, Spinner } from '../components/UI';
 import type { UseLocationResult } from '../hooks/useLocation';
 import { connectorSummary } from '../services/routing/instructions';
 import { useAppStore, useSelectedRoute } from '../store/useAppStore';
 import type { Location } from '../types';
 import { formatDistance } from '../utils/geo';
 
-export interface HomePageProps {
+export interface PlannerPageProps {
   location: UseLocationResult;
   onStartNavigation: () => void;
   /** Richiede al contenitore di aprire (true) o ridurre (false) il pannello. */
   onRequestPanel?: (expanded: boolean) => void;
 }
 
-export function HomePage({
+export function PlannerPage({
   location,
   onStartNavigation,
   onRequestPanel,
-}: HomePageProps): JSX.Element {
+}: PlannerPageProps): JSX.Element {
   const {
     data,
     origin,
@@ -79,8 +79,6 @@ export function HomePage({
     return () => window.clearTimeout(timer);
   }, [routes]);
 
-  const lines = useMemo(() => data?.linesById ?? new Map(), [data]);
-
   const applyCurrentPosition = useCallback(
     async (role: 'origin' | 'destination') => {
       const position = await location.locate();
@@ -103,18 +101,13 @@ export function HomePage({
   return (
     <>
       <section className="panel-section">
-        <h1 style={{ fontSize: 20, marginBottom: 4 }}>Come vuoi muoverti?</h1>
-        <p style={{ fontSize: 14, color: 'var(--ink-500)', marginBottom: 14 }}>
-          <span className="chip" style={{ background: 'var(--brand-100)', color: 'var(--brand-800)' }}>
-            🚲 In bicicletta
-          </span>
-        </p>
+        <h1 className="panel-heading">Calcola un percorso</h1>
 
-        <div style={{ display: 'grid', gap: 10 }}>
+        <div className="endpoints">
           <SearchField
             role="origin"
-            label="Da dove parti?"
-            placeholder="Scegli il punto di partenza"
+            label="Partenza"
+            placeholder="Via, luogo o punto sulla mappa"
             value={origin}
             onChange={setOrigin}
             onUseCurrentPosition={() => void applyCurrentPosition('origin')}
@@ -124,24 +117,21 @@ export function HomePage({
             onOpenChange={onRequestPanel}
           />
 
-          <div style={{ display: 'flex', justifyContent: 'center', margin: '-4px 0' }}>
-            <button
-              type="button"
-              className="icon-btn"
-              style={{ width: 36, height: 36 }}
-              onClick={swapEndpoints}
-              aria-label="Inverti partenza e destinazione"
-              title="Inverti"
-              disabled={!origin && !destination}
-            >
-              ⇅
-            </button>
-          </div>
+          <button
+            type="button"
+            className="icon-btn endpoints__swap"
+            onClick={swapEndpoints}
+            aria-label="Inverti partenza e destinazione"
+            title="Inverti"
+            disabled={!origin && !destination}
+          >
+            <Icon name="swap" size={18} />
+          </button>
 
           <SearchField
             role="destination"
-            label="Dove vuoi andare?"
-            placeholder="Cerca una destinazione"
+            label="Destinazione"
+            placeholder="Via, luogo o punto sulla mappa"
             value={destination}
             onChange={setDestination}
             onUseCurrentPosition={() => void applyCurrentPosition('destination')}
@@ -151,34 +141,18 @@ export function HomePage({
           />
         </div>
 
-        {pickingMode ? (
-          <div style={{ marginTop: 12 }}>
-            <Notice variant="info" icon="🗺️">
-              Tocca un punto sulla mappa per impostare{' '}
-              {pickingMode === 'origin' ? 'la partenza' : 'la destinazione'}.{' '}
-              <button
-                type="button"
-                onClick={() => setPickingMode(null)}
-                style={{ background: 'none', border: 'none', color: 'inherit', textDecoration: 'underline', padding: 0 }}
-              >
-                Annulla
-              </button>
-            </Notice>
-          </div>
-        ) : null}
-
         {location.message ? (
-          <div style={{ marginTop: 12 }}>
-            <Notice variant="warning" icon="📡">
+          <div className="stack-gap">
+            <Notice variant="warning" icon="satellite">
               {location.message}
             </Notice>
           </div>
         ) : null}
 
         {preferredLineId ? (
-          <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 13, color: 'var(--ink-500)' }}>Linea preferita:</span>
-            <LineBadge id={preferredLineId} line={lines.get(preferredLineId)} size="sm" />
+          <div className="preferred">
+            <LineBadge id={preferredLineId} size="sm" />
+            <span>Preferisci la linea {preferredLineId}</span>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPreferredLine(null)}>
               Rimuovi
             </button>
@@ -187,12 +161,11 @@ export function HomePage({
 
         <button
           type="button"
-          className="btn btn--primary btn--block"
-          style={{ marginTop: 14 }}
+          className="btn btn--primary btn--block planner__go"
           onClick={() => calculateRoutes()}
           disabled={!canCalculate || calculating}
         >
-          {calculating ? 'Calcolo in corso…' : 'VAI'}
+          {calculating ? 'Calcolo in corso…' : 'Calcola il percorso'}
         </button>
 
         {/*
@@ -203,8 +176,8 @@ export function HomePage({
         <ItineraryImport />
 
         {routingError ? (
-          <div style={{ marginTop: 12 }}>
-            <Notice variant="danger" icon="⚠️">
+          <div className="stack-gap">
+            <Notice variant="danger">
               {routingError}
             </Notice>
           </div>
@@ -216,8 +189,8 @@ export function HomePage({
           <Spinner
             label={
               phase === 'loading-data'
-                ? 'Caricamento dei dati della Bicipolitana…'
-                : 'Preparazione del motore di calcolo dei percorsi…'
+                ? 'Carico i dati della rete…'
+                : 'Preparo il calcolo dei percorsi…'
             }
           />
         </div>
@@ -226,7 +199,7 @@ export function HomePage({
       {routes.length > 0 ? (
         <section className="panel-section" ref={resultsRef}>
           <h2 className="panel-title">
-            {selectedRoute?.imported ? 'Itinerario salvato' : 'Percorsi disponibili'}
+            {selectedRoute?.imported ? 'Itinerario salvato' : 'Percorsi trovati'}
           </h2>
 
           {/*
@@ -235,14 +208,14 @@ export function HomePage({
             rispetto alla realta' sembri un errore di calcolo.
           */}
           {selectedRoute?.imported ? (
-            <div style={{ marginBottom: 12 }}>
-              <Notice variant="info" icon="📂">
+            <div className="stack-gap">
+              <Notice variant="info" icon="folder">
                 Itinerario ripristinato da file
                 {selectedRoute.importedAt
                   ? `, salvato il ${new Date(selectedRoute.importedAt).toLocaleDateString('it-IT')}`
                   : ''}
-                . È il percorso com’era al momento del salvataggio: premi «VAI» per ricalcolarlo sui
-                dati aggiornati.
+                . È il percorso com’era al momento del salvataggio: ricalcolalo per usare i dati
+                aggiornati.
               </Notice>
             </div>
           ) : null}
@@ -251,7 +224,6 @@ export function HomePage({
               <RouteCard
                 key={route.id}
                 route={route}
-                lines={lines}
                 selected={selectedRoute?.id === route.id}
                 onSelect={() => selectRoute(route.id)}
                 onStart={onStartNavigation}
@@ -260,7 +232,7 @@ export function HomePage({
           </div>
 
           {selectedRoute ? (
-            <div style={{ marginTop: 14 }}>
+            <div className="stack-gap">
               {/*
                 Acqua, fondo e vento del percorso scelto: stanno sopra le
                 indicazioni perche' si leggono prima di partire, mentre le
@@ -278,8 +250,8 @@ export function HomePage({
               </button>
 
               {showInstructions ? (
-                <div style={{ marginTop: 10 }}>
-                  <InstructionList route={selectedRoute} lines={lines} />
+                <div className="stack-gap">
+                  <InstructionList route={selectedRoute} />
                 </div>
               ) : null}
 
@@ -291,18 +263,18 @@ export function HomePage({
               <ItineraryExport route={selectedRoute} />
 
               {selectedRoute.warnings.length > 0 ? (
-                <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
+                <div className="stack-gap grid-cards">
                   {selectedRoute.warnings.map((warning, i) => (
-                    <Notice key={i} variant={warning.type === 'blocked' ? 'danger' : 'warning'} icon="⚠️">
+                    <Notice key={i} variant={warning.type === 'blocked' ? 'danger' : 'warning'}>
                       {warning.message}
                     </Notice>
                   ))}
                 </div>
               ) : null}
 
-              <p style={{ fontSize: 12, color: 'var(--ink-500)', marginTop: 12 }}>
-                Distanza {formatDistance(selectedRoute.distanceMeters)} · di cui{' '}
-                {formatDistance(selectedRoute.bicipolitanaMeters)} su Bicipolitana
+              <p className="hint">
+                In tutto {formatDistance(selectedRoute.distanceMeters)}, di cui{' '}
+                {formatDistance(selectedRoute.bicipolitanaMeters)} sulla Bicipolitana
                 {collegamento
                   ? ` e ${formatDistance(collegamento.meters)} ${collegamento.label}${
                       selectedRoute?.walkingRouted
@@ -310,7 +282,7 @@ export function HomePage({
                         : ', in linea d’aria fino alla rete'
                     }`
                   : ''}
-                . I tempi sono stime calcolate a velocità media costante.
+                . I tempi sono stime a velocità media costante.
               </p>
             </div>
           ) : null}
@@ -324,19 +296,19 @@ export function HomePage({
       <ReportsPanel />
 
       <section className="panel-section">
-        <h2 className="panel-title">Linee della Bicipolitana</h2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <h2 className="panel-title">Evidenzia una linea</h2>
+        <div className="badge-row">
           {data?.lines.map((line) => (
             <button
               key={line.id}
               type="button"
+              className="badge-btn"
               onClick={() => setHighlightedLine(line.id)}
               onMouseEnter={() => setHighlightedLine(line.id)}
               onMouseLeave={() => setHighlightedLine(null)}
-              style={{ border: 'none', background: 'none', padding: 0 }}
               aria-label={`Evidenzia la linea ${line.id}`}
             >
-              <LineBadge id={line.id} line={line} />
+              <LineBadge id={line.id} />
             </button>
           ))}
         </div>

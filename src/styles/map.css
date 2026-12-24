@@ -1,0 +1,123 @@
+/* Il foglio di MapLibre si carica dopo questo: serve una regola piu' specifica. */
+.app .map-root {
+  position: absolute;
+  inset: 0;
+}
+
+.app .maplibregl-map {
+  font-family: var(--font);
+}
+
+.map-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 40px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+}
+
+.nearby {
+  position: absolute;
+  top: 70px;
+  left: 12px;
+  z-index: 6;
+  width: max-content;
+  max-width: min(290px, calc(100% - 24px));
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sign);
+  background: var(--enamel);
+}
+
+.nearby__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.nearby__lead {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nearby__body {
+  padding: 6px 12px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.nearby__list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.nearby__what {
+  flex: 1;
+  min-width: 0;
+}
+
+.nearby__far,
+.nearby__note {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+
+.picking-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-sign);
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  transform: translateX(-50%);
+}
+
+.picking-hint button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  background: transparent;
+}
+
+@media (max-width: 760px) {
+  .map-controls {
+    bottom: calc(var(--sheet-visible) + 14px);
+  }
+
+  /* L'attribuzione della mappa resta visibile sopra il foglio. */
+  .app__map .maplibregl-ctrl-bottom-right {
+    right: 64px;
+    bottom: calc(var(--sheet-visible) + 4px);
+  }
+
+  .app__map .maplibregl-ctrl-bottom-left {
+    display: none;
+  }
+}

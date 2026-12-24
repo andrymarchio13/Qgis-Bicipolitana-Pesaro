@@ -2,44 +2,44 @@
 import type { ReactNode } from 'react';
 
 import { NOT_AVAILABLE } from '../../config';
-import type { Line } from '../../types';
+import type { IconName } from '../../config/icons';
+import { lineStyle } from '../../config/lineStyle';
+import { Icon } from './Icon';
 
-export function LineBadge({
-  line,
-  id,
-  size = 'md',
-}: {
-  line?: Line;
+export { Icon };
+
+export interface LineBadgeProps {
   id: string;
   size?: 'sm' | 'md' | 'lg';
-}): JSX.Element {
-  const color = line?.color ?? '#64748b';
-  const className =
-    size === 'sm' ? 'line-badge line-badge--sm' : size === 'lg' ? 'line-badge line-badge--lg' : 'line-badge';
+}
+
+/** Sigla della linea: stesso colore e stessa forma su schema, mappa ed elenchi. */
+export function LineBadge({ id, size = 'md' }: LineBadgeProps): JSX.Element {
+  const { color, ink } = lineStyle(id);
   return (
     <span
-      className={className}
-      style={{ background: color }}
+      className={`line-badge line-badge--${size}`}
+      style={{ background: color, color: ink }}
+      role="img"
       aria-label={`Linea ${id}`}
-      title={line?.officialName ? `Linea ${id} — ${line.officialName}` : `Linea ${id}`}
     >
       {id}
     </span>
   );
 }
 
-export function Notice({
-  variant = 'info',
-  icon,
-  children,
-}: {
+export interface NoticeProps {
   variant?: 'info' | 'warning' | 'danger';
-  icon?: string;
+  icon?: IconName;
   children: ReactNode;
-}): JSX.Element {
+}
+
+const NOTICE_ICON = { info: 'info', warning: 'warning', danger: 'octagon-x' } as const;
+
+export function Notice({ variant = 'info', icon, children }: NoticeProps): JSX.Element {
   return (
     <div className={`notice notice--${variant}`} role={variant === 'danger' ? 'alert' : 'status'}>
-      {icon ? <span aria-hidden="true">{icon}</span> : null}
+      <Icon name={icon ?? NOTICE_ICON[variant]} />
       <div>{children}</div>
     </div>
   );
@@ -47,53 +47,28 @@ export function Notice({
 
 /** Valore che può mancare nel dataset: mai "undefined" a schermo. */
 export function Value({ children }: { children: ReactNode }): JSX.Element {
-  const empty =
+  const isEmpty =
     children === null ||
     children === undefined ||
     children === '' ||
     (typeof children === 'number' && !Number.isFinite(children));
-  if (empty) return <em style={{ color: 'var(--ink-400)', fontStyle: 'normal' }}>{NOT_AVAILABLE}</em>;
+  if (isEmpty) return <span className="muted">{NOT_AVAILABLE}</span>;
   return <>{children}</>;
-}
-
-export function Stat({ value, label }: { value: ReactNode; label: string }): JSX.Element {
-  return (
-    <div className="stat">
-      <div className="stat__value">{value}</div>
-      <div className="stat__label">{label}</div>
-    </div>
-  );
 }
 
 export function Spinner({ label }: { label: string }): JSX.Element {
   return (
-    <div
-      style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 16, color: 'var(--ink-500)' }}
-      role="status"
-      aria-live="polite"
-    >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 18,
-          height: 18,
-          border: '2px solid var(--ink-200)',
-          borderTopColor: 'var(--brand-600)',
-          borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
-          display: 'inline-block',
-        }}
-      />
-      <span style={{ fontSize: 14 }}>{label}</span>
-      <style>{'@keyframes spin { to { transform: rotate(360deg) } }'}</style>
+    <div className="spinner" role="status" aria-live="polite">
+      <span className="spinner__wheel" aria-hidden="true" />
+      <span>{label}</span>
     </div>
   );
 }
 
 export function EstimateChip(): JSX.Element {
   return (
-    <span className="chip chip--estimate" title="I tempi sono stimati a velocità media costante, non misurati">
-      stima
+    <span className="chip" title="I tempi sono stimati a velocità media costante, non misurati">
+      tempo stimato
     </span>
   );
 }

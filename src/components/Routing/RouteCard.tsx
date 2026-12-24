@@ -1,19 +1,19 @@
 /** Scheda di un percorso alternativo. */
 import { connectorSummary, routeRationale } from '../../services/routing/instructions';
-import type { Line, Route } from '../../types';
+import type { Route } from '../../types';
 import { formatDistance, formatDuration } from '../../utils/geo';
-import { EstimateChip, LineBadge } from '../UI';
+import { iconOr } from '../../config/icons';
+import { EstimateChip, Icon, LineBadge } from '../UI';
 import { DaylightNotice } from '../Weather/DaylightNotice';
 
 export interface RouteCardProps {
   route: Route;
-  lines: Map<string, Line>;
   selected: boolean;
   onSelect: () => void;
   onStart: () => void;
 }
 
-export function RouteCard({ route, lines, selected, onSelect, onStart }: RouteCardProps): JSX.Element {
+export function RouteCard({ route, selected, onSelect, onStart }: RouteCardProps): JSX.Element {
   // Un raccordo di tre chilometri non e' "a piedi": si pedala, e la scheda
   // deve dirlo, altrimenti il tempo mostrato sembra sbagliato.
   const collegamento = connectorSummary(route);
@@ -27,13 +27,11 @@ export function RouteCard({ route, lines, selected, onSelect, onStart }: RouteCa
       <button
         type="button"
         onClick={onSelect}
-        style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%' }}
+        className="route-card__select"
         aria-pressed={selected}
       >
         <div className="route-card__head">
-          <span aria-hidden="true" style={{ fontSize: 18 }}>
-            {route.profileIcon}
-          </span>
+          <Icon name={iconOr(route.profileIcon, 'route')} />
           <span className="route-card__profile">{route.profileLabel}</span>
           <span className="route-card__time">{formatDuration(route.durationSeconds)}</span>
         </div>
@@ -47,11 +45,9 @@ export function RouteCard({ route, lines, selected, onSelect, onStart }: RouteCa
 
         <div className="route-card__meta">
           <span>{formatDistance(route.distanceMeters)}</span>
-          <span aria-hidden="true">·</span>
           <EstimateChip />
           {collegamento ? (
             <>
-              <span aria-hidden="true">·</span>
               <span
                 className="chip"
                 title={
@@ -64,7 +60,7 @@ export function RouteCard({ route, lines, selected, onSelect, onStart }: RouteCa
                       : 'Raccordo fra i punti scelti e la rete coperta dai dati, indicato in linea d’aria'
                 }
               >
-                {collegamento.icon} {formatDistance(collegamento.meters)} {collegamento.label}
+                <Icon name={collegamento.icon} size={16} /> {formatDistance(collegamento.meters)} {collegamento.label}
               </span>
             </>
           ) : null}
@@ -73,40 +69,38 @@ export function RouteCard({ route, lines, selected, onSelect, onStart }: RouteCa
         {route.linesUsed.length > 0 ? (
           <div className="route-card__lines">
             {route.linesUsed.map((id, index) => (
-              <span key={`${id}-${index}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span key={`${id}-${index}`} className="route-card__leg">
                 {index > 0 ? (
-                  <span className="route-card__arrow" aria-hidden="true">
-                    →
-                  </span>
+                  <Icon name="chevron-right" size={16} />
                 ) : null}
-                <LineBadge id={id} line={lines.get(id)} size="sm" />
+                <LineBadge id={id} size="sm" />
               </span>
             ))}
           </div>
         ) : (
-          <p style={{ fontSize: 13, color: 'var(--ink-500)', margin: '10px 0' }}>
+          <p className="route-card__note">
             {route.direct
               ? 'Nessun tratto sulla rete del progetto: qui la Bicipolitana non arriva.'
               : 'Percorso su viabilità ordinaria, senza tratti di Bicipolitana.'}
           </p>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <div className="bar" style={{ flex: 1 }}>
+        <div className="route-card__share">
+          <div className="bar">
             <div
               className="bar__fill"
-              style={{ width: `${route.bicipolitanaPercentage}%` }}
+              style={{ transform: `scaleX(${route.bicipolitanaPercentage / 100})` }}
               role="presentation"
             />
           </div>
-          <span style={{ fontSize: 12, color: 'var(--ink-500)', whiteSpace: 'nowrap' }}>
+          <span>
             {route.bicipolitanaPercentage}% Bicipolitana
           </span>
         </div>
 
         {route.warnings.length > 0 ? (
-          <p style={{ fontSize: 12, color: 'var(--warning)', marginTop: 8 }}>
-            ⚠️ {route.warnings[0].message}
+          <p className="route-card__warning">
+            <Icon name="warning" size={18} /> {route.warnings[0].message}
             {route.warnings.length > 1 ? ` (+${route.warnings.length - 1})` : ''}
           </p>
         ) : null}
@@ -120,7 +114,7 @@ export function RouteCard({ route, lines, selected, onSelect, onStart }: RouteCa
       </button>
 
       {selected ? (
-        <button type="button" className="btn btn--primary btn--block btn--sm" style={{ marginTop: 12 }} onClick={onStart}>
+        <button type="button" className="btn btn--primary btn--block route-card__start" onClick={onStart}>
           Avvia navigazione
         </button>
       ) : null}

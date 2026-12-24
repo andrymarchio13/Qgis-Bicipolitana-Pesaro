@@ -1,0 +1,468 @@
+.network__stage {
+  position: relative;
+  height: calc(100dvh - var(--header-height));
+  min-height: 440px;
+  overflow: hidden;
+  background: var(--enamel);
+}
+
+/* Il titolo e' composto dentro il foglio; qui resta per chi non lo vede. */
+.network__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.netmap {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+}
+
+.netmap:active {
+  cursor: grabbing;
+}
+
+.netmap__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.netmap__view {
+  transform-origin: 0 0;
+}
+
+.netmap__view.is-animated {
+  transition: transform 620ms var(--ease-out);
+}
+
+.netmap__tools {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  display: flex;
+  gap: 8px;
+}
+
+.station-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.station-picker .icon {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+
+.station-picker select {
+  width: 250px;
+  height: 44px;
+  padding: 0 12px 0 38px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sign);
+  background: var(--enamel);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.sheet-geo__sea {
+  fill: var(--water);
+}
+
+.sheet-geo__river {
+  fill: none;
+  stroke: var(--water);
+  stroke-linejoin: round;
+  stroke-width: 34;
+}
+
+.sheet-geo__name {
+  fill: var(--water-ink);
+  font-size: 19px;
+  font-style: italic;
+}
+
+.sheet-geo__name--sea {
+  font-size: 34px;
+  letter-spacing: 0.04em;
+}
+
+.sheet-rail rect {
+  fill: var(--ink);
+}
+
+.sheet-rail g {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.sheet-title text {
+  fill: var(--ink);
+}
+
+.sheet-title__name {
+  font-size: 60px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.sheet-title__sub,
+.sheet-title__entry {
+  font-size: 19px;
+}
+
+.sheet-line,
+.sheet-station,
+.sheet-badge {
+  cursor: pointer;
+  transition: opacity 220ms;
+}
+
+.sheet-line.is-off {
+  opacity: 0.16;
+}
+
+.sheet-station.is-off {
+  opacity: 0.2;
+}
+
+.sheet-badge.is-off {
+  opacity: 0.22;
+}
+
+.sheet-station text {
+  fill: var(--ink);
+  font-weight: 400;
+}
+
+.sheet-station--interscambio text,
+.sheet-station--capolinea text,
+.sheet-station.is-current text {
+  font-weight: 700;
+}
+
+.sheet-station:hover text {
+  text-decoration: underline;
+}
+
+.sheet-badge__body {
+  transform: scale(var(--badge-scale));
+}
+
+.sheet-badge text {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sheet-badge rect {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.netmap--far .sheet-station text,
+.netmap--far .sheet-title__sub,
+.netmap--far .sheet-title__entry {
+  display: none;
+}
+
+/* L'unico momento animato: la rete si traccia, poi compaiono le fermate. */
+.netmap--intro .stroke__base {
+  stroke-dasharray: 1;
+  animation: draw-line 1100ms var(--ease-out) both;
+}
+
+.netmap--intro .stroke__pattern,
+.netmap--intro .sheet-station,
+.netmap--intro .sheet-badge,
+.netmap--intro .sheet-rail {
+  animation: appear 420ms 820ms both;
+}
+
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.panel-card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 400px;
+  padding: 24px 24px 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 2px solid var(--ink);
+  background: var(--enamel);
+  animation: panel-in 320ms var(--ease-out);
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+.panel-card__close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  float: right;
+  margin: -8px -8px 0 8px;
+  background: var(--enamel);
+}
+
+.panel-card__title {
+  margin: 26px 0 12px;
+  font-size: var(--text-lg);
+}
+
+.panel-card__station {
+  font-size: var(--text-xl);
+}
+
+.line-links {
+  margin: 18px 0 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.line-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.line-links a:hover {
+  background: var(--cobalt-wash);
+}
+
+.line-links span:nth-child(2) {
+  flex: 1;
+}
+
+.network__index {
+  padding: clamp(36px, 6vw, 80px) clamp(16px, 5vw, 72px);
+  border-top: 2px solid var(--ink);
+}
+
+.network__index-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 32px;
+  align-items: end;
+  margin-bottom: 28px;
+}
+
+.network__index-head h2 {
+  grid-column: 1 / -1;
+  font-size: var(--text-2xl);
+}
+
+.network__index-head p {
+  max-width: 62ch;
+}
+
+.line-index__order {
+  width: max-content;
+  margin-bottom: 14px;
+}
+
+.line-index__row {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 72px 84px 76px 210px 44px;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.line-index__legend,
+.line-index__legend:hover {
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.line-index__legend span:nth-child(3),
+.line-index__legend span:nth-child(4) {
+  text-align: right;
+}
+
+.line-index__row:hover {
+  background: var(--enamel-shade);
+}
+
+.line-index__link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.line-index__link:hover .line-index__route {
+  text-decoration: underline;
+}
+
+.line-index__number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.line-index__transfers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.line-index__show {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sign);
+  color: var(--ink);
+}
+
+.line-index__show:hover {
+  background: var(--cobalt-wash);
+}
+
+@media (max-width: 1080px) {
+  .line-index__row {
+    grid-template-columns: minmax(0, 1fr) 84px 72px 44px;
+  }
+
+  .line-index__legend,
+  .line-index__swatch,
+  .line-index__transfers {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .network__stage {
+    height: calc(100dvh - var(--header-height) - 56px);
+  }
+
+  .network__stage:has(.panel-card) {
+    height: calc(100dvh - var(--header-height));
+  }
+
+  /* Sul telefono il titolo del foglio resta fuori vista: lo dice la pagina. */
+  .network__title {
+    position: static;
+    width: auto;
+    height: 40px;
+    padding: 10px 12px 0;
+    clip-path: none;
+    font-size: 1.375rem;
+  }
+
+  .netmap {
+    top: 40px;
+  }
+
+  .netmap__tools {
+    top: 10px;
+    right: 10px;
+    left: 10px;
+  }
+
+  .netmap__tools .station-picker {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .station-picker select {
+    width: 100%;
+  }
+
+  .network__print {
+    display: none;
+  }
+
+  .panel-card {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 46dvh;
+    padding: 18px 18px 28px;
+    border-top: 2px solid var(--ink);
+    border-left: 0;
+    border-radius: 14px 14px 0 0;
+    animation-name: panel-up;
+  }
+
+  @keyframes panel-up {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+
+  .network__index-head {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .line-index__order {
+    width: auto;
+  }
+
+  .line-index__row {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    gap: 0 10px;
+  }
+
+  .line-index__link {
+    grid-row: span 2;
+    gap: 12px;
+  }
+
+  .line-index__show {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+
+  .line-index__number {
+    align-self: end;
+    font-size: var(--text-sm);
+  }
+
+  .line-index__number ~ .line-index__number {
+    align-self: start;
+  }
+}

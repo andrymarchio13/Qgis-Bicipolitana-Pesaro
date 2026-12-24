@@ -22,6 +22,8 @@ import {
 import { SURFACE_LOOK, roughSurface } from '../../services/surface';
 import { windOnRoute, windSummary } from '../../services/wind';
 import { useWeather } from '../../hooks/useWeather';
+import { poiIcon } from '../../config/poi';
+import { Icon } from '../UI';
 import { useAppStore } from '../../store/useAppStore';
 import type { Poi, Route } from '../../types';
 import { formatDistance } from '../../utils/geo';
@@ -29,18 +31,6 @@ import { formatDistance } from '../../utils/geo';
 export interface RoadAheadProps {
   route: Route;
 }
-
-/** Simbolo di una categoria, coerente con quelli usati sulla mappa. */
-const ICONA: Record<string, string> = {
-  fontanella: '💧',
-  officina: '🔧',
-  negozio_bici: '🚲',
-  noleggio: '🔑',
-  parcheggio_bici: '🅿️',
-  belvedere: '👁️',
-  parco: '🌳',
-  area_picnic: '🧺',
-};
 
 const nomePoi = (poi: Poi): string => poi.name ?? poi.categoryLabel;
 
@@ -93,7 +83,7 @@ export function RoadAhead({ route }: RoadAheadProps): JSX.Element | null {
             onClick={() => setOpenWater((v) => !v)}
             aria-expanded={openWater}
           >
-            <span aria-hidden="true">💧</span>
+            <Icon name="droplet" size={18} />
             <span>
               <strong>
                 {acqua.length} {acqua.length === 1 ? 'fontanella' : 'fontanelle'}
@@ -101,9 +91,7 @@ export function RoadAhead({ route }: RoadAheadProps): JSX.Element | null {
               lungo il percorso · tratto più lungo senza acqua{' '}
               {formatDistance(asciutto.lengthMeters)}
             </span>
-            <span className="road-ahead__chevron" aria-hidden="true">
-              {openWater ? '▾' : '▸'}
-            </span>
+            <Icon name={openWater ? 'chevron-down' : 'chevron-right'} size={18} />
           </button>
 
           {openWater ? (
@@ -124,7 +112,7 @@ export function RoadAhead({ route }: RoadAheadProps): JSX.Element | null {
         </div>
       ) : (
         <p className="road-ahead__row road-ahead__muted">
-          <span aria-hidden="true">💧</span> Nessuna fontanella nei dati entro{' '}
+          <Icon name="droplet" size={18} /> Nessuna fontanella nei dati entro{' '}
           {formatDistance(DETOUR_DEFAULT_METERS)} dal percorso: porta la borraccia piena.
         </p>
       )}
@@ -134,7 +122,7 @@ export function RoadAhead({ route }: RoadAheadProps): JSX.Element | null {
         <p className="road-ahead__row">
           {altri.slice(0, 6).map((item) => (
             <span className="road-ahead__chip" key={item.poi.id} title={nomePoi(item.poi)}>
-              <span aria-hidden="true">{ICONA[item.poi.category] ?? '📍'}</span>{' '}
+              <Icon name={poiIcon(item.poi.category)} size={16} />
               {formatDistance(item.offsetMeters)}
             </span>
           ))}
@@ -160,14 +148,14 @@ export function RoadAhead({ route }: RoadAheadProps): JSX.Element | null {
           <p className="road-ahead__legend">
             {route.surfaces.map((share) => (
               <span key={share.family}>
-                <span aria-hidden="true">{SURFACE_LOOK[share.family].icon}</span>{' '}
+                <span className={`road-ahead__key road-ahead__surface-part--${share.family}`} aria-hidden="true" />
                 {SURFACE_LOOK[share.family].label.toLowerCase()} {formatDistance(share.meters)}
               </span>
             ))}
           </p>
           {scomodo ? (
             <p className="road-ahead__note">
-              {SURFACE_LOOK[scomodo.family].icon} {SURFACE_LOOK[scomodo.family].note}
+              <Icon name={SURFACE_LOOK[scomodo.family].icon} size={18} /> {SURFACE_LOOK[scomodo.family].note}
             </p>
           ) : null}
         </div>
@@ -176,7 +164,7 @@ export function RoadAhead({ route }: RoadAheadProps): JSX.Element | null {
       {/* --- Vento ------------------------------------------------------ */}
       {vento ? (
         <p className="road-ahead__row road-ahead__wind">
-          <span aria-hidden="true">{windSummary(vento).icon}</span> {windSummary(vento).text}
+          <Icon name={windSummary(vento).icon} size={18} /> {windSummary(vento).text}
         </p>
       ) : null}
     </section>

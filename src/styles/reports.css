@@ -1,0 +1,139 @@
+.report-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.reports__empty,
+.reports__disclaimer,
+.reports__feedback,
+.report-form__disclaimer {
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.reports__list {
+  margin-top: 12px;
+}
+
+.reports__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.reports__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.reports__label {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reports__note,
+.report-detail__note {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.reports__meta,
+.report-form__where {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+}
+
+.report-form__where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.reports__stale {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.reports__actions,
+.report-form__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.reports__actions .btn,
+.report-form__actions .btn {
+  flex: 1;
+}
+
+.report-form__types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.report-form__type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2px solid var(--rule);
+  border-radius: var(--radius-sign);
+  background: var(--enamel);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.report-form__type.is-active {
+  background: var(--cobalt-wash);
+  font-weight: 700;
+}
+
+.report-form__note {
+  display: block;
+  margin-top: 14px;
+  font-size: var(--text-sm);
+}
+
+.report-form__note textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-sign);
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.report-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.report-detail__head .panel-title {
+  flex: 1;
+  margin: 0;
+}
+
+.reports__disclaimer + .btn {
+  margin-top: 14px;
+}

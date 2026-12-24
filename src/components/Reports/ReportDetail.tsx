@@ -13,7 +13,7 @@ import {
   REPORT_STALE_DAYS,
   type UserReport,
 } from '../../services/reports';
-import { Notice } from '../UI';
+import { Icon, Notice } from '../UI';
 
 export interface ReportDetailProps {
   report: UserReport;
@@ -28,14 +28,14 @@ export function ReportDetail({ report, onClose, onDelete }: ReportDetailProps): 
   return (
     <section className="panel-section">
       <div className="report-detail__head">
-        <span className="report-detail__icon" style={{ background: `${look.color}22` }}>
-          {look.icon}
+        <span className="report-icon" style={{ background: look.color }}>
+          <Icon name={look.icon} size={18} />
         </span>
-        <h2 className="panel-title" style={{ margin: 0, flex: 1 }}>
+        <h2 className="panel-title">
           {look.label}
         </h2>
-        <button type="button" className="reports__delete" onClick={onClose} aria-label="Chiudi">
-          ✕
+        <button type="button" className="icon-btn icon-btn--plain" onClick={onClose} aria-label="Chiudi">
+          <Icon name="x" />
         </button>
       </div>
 
@@ -47,7 +47,7 @@ export function ReportDetail({ report, onClose, onDelete }: ReportDetailProps): 
       </p>
 
       {isStale(report) ? (
-        <Notice variant="warning" icon="⏳">
+        <Notice variant="warning" icon="clock">
           Questa segnalazione ha più di {REPORT_STALE_DAYS} giorni: la situazione può essere
           cambiata. Se non è più valida, eliminala.
         </Notice>
@@ -59,7 +59,7 @@ export function ReportDetail({ report, onClose, onDelete }: ReportDetailProps): 
       </p>
 
       <button type="button" className="btn btn--ghost btn--block btn--sm" onClick={onDelete}>
-        🗑️ Elimina segnalazione
+        <Icon name="trash" size={18} /> Elimina segnalazione
       </button>
     </section>
   );

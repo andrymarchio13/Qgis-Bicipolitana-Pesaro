@@ -188,7 +188,7 @@ describe('formattazione per l’interfaccia', () => {
 
   it('usa metri sotto il chilometro e chilometri sopra', () => {
     expect(formatDistance(340)).toBe('340 m');
-    expect(formatDistance(2150)).toBe('2.1 km');
+    expect(formatDistance(2150)).toBe('2,1 km');
   });
 
   it('formatta le durate in modo leggibile', () => {

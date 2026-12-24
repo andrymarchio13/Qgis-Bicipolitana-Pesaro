@@ -11,6 +11,7 @@
  * le soglie con cui si decide quando un vento e' "contrario" e quando conta
  * abbastanza da parlarne.
  */
+import type { IconName } from '../config/icons';
 import type { LngLat } from '../types';
 import { bearing, haversine } from '../utils/geo';
 
@@ -114,24 +115,24 @@ export function windOnRoute(
 }
 
 /** Come si racconta, in una riga, il vento di questo percorso. */
-export function windSummary(wind: WindOnRoute): { icon: string; text: string } {
+export function windSummary(wind: WindOnRoute): { icon: IconName; text: string } {
   const percento = Math.round(wind.prevailingShare * 100);
   const kmh = Math.round(wind.speedKmh);
 
   if (wind.prevailing === 'contro') {
     return {
-      icon: '🌬️',
+      icon: 'wind',
       text: `Vento contro per il ${percento}% del percorso (${kmh} km/h): metti in conto qualche minuto in più.`,
     };
   }
   if (wind.prevailing === 'favore') {
     return {
-      icon: '💨',
+      icon: 'wind',
       text: `Vento a favore per il ${percento}% del percorso (${kmh} km/h).`,
     };
   }
   return {
-    icon: '🍃',
+    icon: 'wind',
     text: `Vento di traverso per il ${percento}% del percorso (${kmh} km/h).`,
   };
 }

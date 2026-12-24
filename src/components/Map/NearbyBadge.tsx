@@ -16,7 +16,8 @@
  */
 import { useMemo, useState } from 'react';
 
-import { POI_EMOJI } from '../../config/poi';
+import { Icon } from '../UI';
+import { poiIcon } from '../../config/poi';
 import { useAppStore } from '../../store/useAppStore';
 import type { LngLat, Poi, PoiCategory } from '../../types';
 import { bearing, formatDistance, haversine } from '../../utils/geo';
@@ -89,7 +90,7 @@ export function NearbyBadge({ position }: NearbyBadgeProps): JSX.Element | null 
           open ? 'Nascondi' : 'Mostra'
         } l’elenco`}
       >
-        <span aria-hidden="true">{POI_EMOJI[primo.poi.category] ?? '📍'}</span>
+        <Icon name={poiIcon(primo.poi.category)} />
         <span className="nearby__lead">
           {primo.label} a {formatDistance(primo.meters)}
         </span>
@@ -105,7 +106,7 @@ export function NearbyBadge({ position }: NearbyBadgeProps): JSX.Element | null 
                   onClick={() => setFocusPoint([item.poi.lng, item.poi.lat])}
                   title="Mostra sulla mappa"
                 >
-                  <span aria-hidden="true">{POI_EMOJI[item.poi.category] ?? '📍'}</span>
+                  <Icon name={poiIcon(item.poi.category)} size={18} />
                   <span className="nearby__what">{item.poi.name ?? item.label}</span>
                   <span className="nearby__far">
                     {formatDistance(item.meters)} a {direzione(position, [item.poi.lng, item.poi.lat])}

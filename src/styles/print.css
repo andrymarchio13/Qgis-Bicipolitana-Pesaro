@@ -1,0 +1,60 @@
+/* Lo schema si stampa su un foglio A3 orizzontale, senza interfaccia. */
+@media print {
+  @page {
+    size: A3 landscape;
+    margin: 8mm;
+  }
+
+  html,
+  body,
+  #root,
+  .app,
+  .page {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .site-header,
+  .site-footer,
+  .netmap__tools,
+  .panel-card,
+  .network__index .btn,
+  .line-index__order,
+  .line-index__show {
+    display: none;
+  }
+
+  .network__stage {
+    height: 274mm;
+    min-height: 0;
+    break-after: page;
+  }
+
+  /* 404 x 280 mm utili: il foglio da 1840 x 1100 unita' ci sta intero. */
+  .netmap__view {
+    transform: scale(0.83) !important;
+  }
+
+  .netmap--far .sheet-station text,
+  .netmap--far .sheet-title__sub,
+  .netmap--far .sheet-title__entry {
+    display: inline;
+  }
+
+  /* L'elenco delle quindici linee sta in una sola pagina. */
+  .network__index {
+    zoom: 0.72;
+    padding-block: 0;
+    break-inside: avoid;
+  }
+
+  .sheet-badge__body {
+    transform: none;
+  }
+}

@@ -15,14 +15,13 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 
 import { connectorSummary } from '../../services/routing/instructions';
 import { describeDelta, type TripSummary } from '../../services/tripSummary';
-import type { Line, Route } from '../../types';
+import type { Route } from '../../types';
 import { formatDistance, formatDuration } from '../../utils/geo';
-import { LineBadge } from '../UI';
+import { Icon, LineBadge } from '../UI';
 
 export interface ArrivalSummaryProps {
   route: Route;
   summary: TripSummary;
-  lines: Map<string, Line>;
   /** Nome della destinazione, quando lo si conosce. */
   destinationLabel: string | null;
   onClose: () => void;
@@ -31,7 +30,6 @@ export interface ArrivalSummaryProps {
 export function ArrivalSummary({
   route,
   summary,
-  lines,
   destinationLabel,
   onClose,
 }: ArrivalSummaryProps): JSX.Element {
@@ -59,8 +57,6 @@ export function ArrivalSummary({
 
   return (
     <div className="arrival" role="dialog" aria-modal="true" aria-labelledby="arrival-title">
-      <div className="arrival__glow" aria-hidden="true" />
-
       <div className="arrival__seal" aria-hidden="true">
         <span className="arrival__ring arrival__ring--1" />
         <span className="arrival__ring arrival__ring--2" />
@@ -105,27 +101,27 @@ export function ArrivalSummary({
         */}
         {summary.deltaSeconds !== null ? (
           <p className="arrival__row" style={{ '--i': 4 } as CSSProperties}>
-            <span aria-hidden="true">⏱️</span>
+            <Icon name="clock" />
             {describeDelta(summary.deltaSeconds, summary.plannedSeconds)}
           </p>
         ) : (
           <p className="arrival__row" style={{ '--i': 4 } as CSSProperties}>
-            <span aria-hidden="true">ℹ️</span>
+            <Icon name="info" />
             La navigazione non ha coperto l’intero percorso: il riepilogo
             racconta solo il tratto navigato.
           </p>
         )}
 
-        {summary.maxSpeedKmh !== null ? (
+        {summary.maxSpeedKmh !== null && summary.maxSpeedKmh >= 1 ? (
           <p className="arrival__row" style={{ '--i': 5 } as CSSProperties}>
-            <span aria-hidden="true">⚡</span>
+            <Icon name="zap" />
             Punta massima di {Math.round(summary.maxSpeedKmh)} km/h, misurata dal GPS.
           </p>
         ) : null}
 
         {summary.complete && collegamento ? (
           <p className="arrival__row" style={{ '--i': 6 } as CSSProperties}>
-            <span aria-hidden="true">{collegamento.icon}</span>
+            <Icon name={collegamento.icon} />
             {formatDistance(collegamento.meters)} {collegamento.label}, fuori dalla rete del
             progetto.
           </p>
@@ -139,11 +135,9 @@ export function ArrivalSummary({
             {summary.linesUsed.map((id, index) => (
               <span key={`${id}-${index}`} className="arrival__line">
                 {index > 0 ? (
-                  <span className="arrival__arrow" aria-hidden="true">
-                    →
-                  </span>
+                  <Icon name="chevron-right" size={16} />
                 ) : null}
-                <LineBadge id={id} line={lines.get(id)} size="sm" />
+                <LineBadge id={id} size="sm" />
               </span>
             ))}
           </span>
