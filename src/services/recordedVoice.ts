@@ -8,7 +8,7 @@ import { voiceUrl } from '../config';
 import { splitIntoClips, type Clip, type ClipIndex } from './voiceClips';
 
 /** Oltre questa attesa l'indicazione arriverebbe tardi: parla il dispositivo. */
-const LOAD_TIMEOUT_MS = 1500;
+const LOAD_TIMEOUT_MS = 3500;
 const START_DELAY = 0.04;
 
 let context: AudioContext | null = null;
@@ -63,11 +63,14 @@ export function unlockRecordedVoice(): void {
   if (audioSession) audioSession.type = 'playback';
 }
 
-/** Scarica in anticipo gli audio di queste frasi, cosi' restano fuori rete. */
-export async function preloadPhrases(phrases: string[]): Promise<void> {
+/**
+ * Scarica in anticipo gli audio di queste frasi, cosi' restano fuori rete. Con
+ * il risparmio dati si aspetta che la guida sia avviata (`isNeeded`).
+ */
+export async function preloadPhrases(phrases: string[], isNeeded = false): Promise<void> {
   if (!isRecordedVoiceSupported()) return;
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  if (connection?.saveData) return;
+  if (connection?.saveData && !isNeeded) return;
   try {
     const index = await loadIndex();
     const ids = new Set(phrases.flatMap((p) => splitIntoClips(p, index) ?? []).map((c) => c.id));

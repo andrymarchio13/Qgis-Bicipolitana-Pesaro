@@ -58,10 +58,14 @@ function readVoicePreference(): boolean {
  * Scarica gli audio del percorso scelto prima che si parta: la prima frase
  * esce subito, e le altre restano sul telefono anche dove manca la rete.
  */
-export function useVoicePreload(route: Route | null, enabled = readVoicePreference()): void {
+export function useVoicePreload(
+  route: Route | null,
+  enabled = readVoicePreference(),
+  isNeeded = false,
+): void {
   useEffect(() => {
-    if (enabled && route) void preloadPhrases(phrasesFor(route));
-  }, [enabled, route]);
+    if (enabled && route) void preloadPhrases(phrasesFor(route), isNeeded);
+  }, [enabled, route, isNeeded]);
 }
 
 export function useVoiceGuidance({
@@ -106,7 +110,7 @@ export function useVoiceGuidance({
   }, [route?.id]);
 
   // Vale anche per il percorso nuovo di un ricalcolo.
-  useVoicePreload(route, enabled);
+  useVoicePreload(route, enabled, true);
 
   // Uscendo dalla navigazione la voce tace subito, senza finire la frase.
   useEffect(() => {

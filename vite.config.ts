@@ -63,6 +63,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // I dati del progetto sono statici e vanno resi disponibili offline;
         // il grafo di routing supera la soglia predefinita di 2 MB.
+        importScripts: ['aggiornamento.js'],
+        globIgnores: ['aggiornamento.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: `${base}index.html`,

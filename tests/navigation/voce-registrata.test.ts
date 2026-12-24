@@ -152,13 +152,12 @@ describe('voce registrata', () => {
     expect(lette).toEqual(['Ricalcolo il percorso.']);
   });
 
-  it('non scarica in anticipo con il risparmio dati attivo', async () => {
+  it('con il risparmio dati scarica solo a guida avviata', async () => {
     const { preloadPhrases } = await import('../../src/services/recordedVoice');
     vi.stubGlobal('navigator', { connection: { saveData: true } });
     await preloadPhrases(['Ricalcolo il percorso.']);
     expect(rete).not.toHaveBeenCalled();
-    vi.stubGlobal('navigator', {});
-    await preloadPhrases(['Ricalcolo il percorso.']);
+    await preloadPhrases(['Ricalcolo il percorso.'], true);
     expect(rete).toHaveBeenCalledTimes(2);
   });
 });

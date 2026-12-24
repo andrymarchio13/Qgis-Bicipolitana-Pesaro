@@ -86,8 +86,8 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
   nessuno decide su quel numero. La voce è **registrata**, uguale su ogni telefono: circa 2.900
   frammenti (manovre, distanze, linee, nomi delle vie) letti dalla voce italiana «Nicola» del
   modello neurale libero [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) e montati al
-  momento. Scegliendo un percorso si scaricano solo i suoi (qualche centinaio di kB, mai con
-  il risparmio dati attivo) e restano disponibili fuori rete. Se una frase non si può montare
+  momento. Scegliendo un percorso si scaricano solo i suoi (qualche centinaio di kB, con il risparmio
+  dati attivo solo all'avvio della guida) e restano disponibili fuori rete. Se una frase non si può montare
   o non arriva in tempo la legge la sintesi del dispositivo. Il nome della destinazione resta
   scritto sullo schermo: la voce dice «a destinazione». Si zittisce con un tocco e la scelta
   resta memorizzata. Nessuna chiave, nessun testo fuori dal telefono. Se cambiano le vie o le
