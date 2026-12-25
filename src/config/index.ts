@@ -371,6 +371,41 @@ export const REROUTE_ATTACH_TOLERANCE_METERS = num(env.VITE_REROUTE_ATTACH_TOLER
 /** Se cosi' il percorso si allunga di oltre questi secondi, vale la parallela. */
 export const REROUTE_ATTACH_MAX_EXTRA_SECONDS = num(env.VITE_REROUTE_ATTACH_MAX_EXTRA, 180);
 
+/**
+ * Chi e' in movimento non attraversa i campi per prendere una strada parallela:
+ * se quella su cui si trova non basta, si cerca solo entro questi metri in piu'.
+ */
+export const REROUTE_RIDING_TOLERANCE_METERS = num(env.VITE_REROUTE_RIDING_TOLERANCE, 30);
+
+/**
+ * Chi sta gia' percorrendo una strada a traffico intenso puo' proseguirci per
+ * questi metri, fino alla prima uscita utile: vietargliela vorrebbe dire
+ * chiedergli di invertire la marcia proprio li'. Costa comunque di piu'.
+ */
+export const RIDING_BUSY_METERS = num(env.VITE_RIDING_BUSY_METERS, 1500);
+export const RIDING_BUSY_FACTOR = num(env.VITE_RIDING_BUSY_FACTOR, 3);
+/** E girarsi su quella strada pesa tanto: non e' un posto in cui fermarsi. */
+export const RIDING_BUSY_TURN_BACK_FACTOR = num(env.VITE_RIDING_BUSY_TURN_BACK, 4);
+
+/**
+ * Negli ultimi metri un giro lungo per rispettare un senso unico non serve a
+ * nessuno: se la destinazione e' a vista si indica dov'e' e basta.
+ */
+export const LAST_METERS = num(env.VITE_LAST_METERS, 150);
+export const LAST_METERS_MAX_DETOUR = num(env.VITE_LAST_METERS_MAX_DETOUR, 2.5);
+
+/**
+ * Seguire a lungo una strada accanto a quella indicata: lo scarto resta sotto
+ * la soglia di fuori-percorso, ma dopo questo tempo la guida riparte da li'.
+ */
+export const APART_METERS = num(env.VITE_APART_METERS, 25);
+export const APART_MS = num(env.VITE_APART_MS, 8000);
+/** Metri fra due di questi ricalcoli: dove manca la strada non ne servono altri. */
+export const APART_REROUTE_METERS = num(env.VITE_APART_REROUTE_METERS, 150);
+
+/** Oltre questo scarto non si sta seguendo nemmeno un collegamento in linea d'aria. */
+export const APPROXIMATE_MAX_METERS = num(env.VITE_APPROXIMATE_MAX_METERS, 120);
+
 /** Distanza sotto la quale si considera raggiunta la destinazione. */
 export const ARRIVAL_THRESHOLD_METERS = num(env.VITE_ARRIVAL_THRESHOLD_METERS, 25);
 
@@ -644,6 +679,14 @@ export const ROUTE_ALTERNATIVE_PENALTIES = [1.8, 3.2, 6];
  * mezzo alle auto.
  */
 export const ROUTE_VARIANT_MAX_DETOUR = num(env.VITE_ROUTE_VARIANT_MAX_DETOUR, 1.4);
+
+/**
+ * Fino a quante volte la proposta piu' breve la Bicipolitana resta in cima.
+ *
+ * Restare sulle linee vale un po' di strada in piu', non il triplo: oltre
+ * questo rapporto la proposta resta in elenco, ma non e' piu' la prima.
+ */
+export const LEAD_ROUTE_MAX_DETOUR = num(env.VITE_LEAD_ROUTE_MAX_DETOUR, 1.7);
 
 /**
  * Quanti metri di strade a traffico intenso una variante puo' aggiungere

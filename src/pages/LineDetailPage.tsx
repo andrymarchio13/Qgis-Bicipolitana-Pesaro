@@ -7,6 +7,7 @@ import { Icon, LineBadge, Notice, Spinner } from '../components/UI';
 import { PATTERN_LABEL, lineStyle } from '../config/lineStyle';
 import { LineSummary } from '../features/network/LineSummary';
 import { connectionsOfLine } from '../features/network/network';
+import { OFFICIAL_ROUTES } from '../features/network/officialRoutes';
 import { StopStrip } from '../features/network/StopStrip';
 import { NEAR_LINE_METERS, lineGeometries, poisNearLine } from '../services/nearLine';
 import { useAppStore } from '../store/useAppStore';
@@ -163,20 +164,38 @@ function PoiSection({ title, pois, what }: { title: string; pois: Poi[]; what: s
   );
 }
 
+/** Quello che la mappa del Comune dice, o non dice, di questa linea. */
+function OfficialMapNotes({ line }: { line: Line }): JSX.Element {
+  if (!line.onOfficialMap) {
+    return (
+      <li>
+        Questa linea non compare sulla mappa del Comune (edizione 2024). Il tracciato viene dai dati
+        di partenza e va confermato.
+      </li>
+    );
+  }
+  const route = OFFICIAL_ROUTES[line.id];
+  return (
+    <>
+      {route ? <li>Sulla mappa del Comune (edizione 2024): {route}.</li> : null}
+      <li>
+        {line.plannedMeters > 0
+          ? `Della linea, ${formatDistance(line.plannedMeters)} risultano in progetto o in realizzazione sulla mappa del Comune.`
+          : 'Sulla mappa del Comune il tracciato risulta già esistente.'}
+      </li>
+    </>
+  );
+}
+
 /** Cosa si sa, e cosa no, di questa linea. */
 function DataNotes({ line }: { line: Line }): JSX.Element {
   return (
     <section className="panel-section">
       <h2 className="panel-title">Note sui dati</h2>
       <ul className="notes">
-        {line.officialName ? null : <li>Il nome ufficiale non è presente nei dati di partenza.</li>}
-        {line.status === 'unknown' ? (
-          <li>Lo stato (aperta, in costruzione, in progetto) non è indicato.</li>
-        ) : (
-          <li>Stato: {line.status}.</li>
-        )}
+        <OfficialMapNotes line={line} />
         {line.contiguous ? null : (
-          <li>Il tracciato è composto da {line.segments} tratti separati.</li>
+          <li>Il tracciato ha un tratto principale e {line.segments === 2 ? 'una diramazione' : `${line.segments - 1} diramazioni`}.</li>
         )}
         <li>
           Sulla mappa: {PATTERN_LABEL[lineStyle(line.id).pattern].toLowerCase()}. Il colore è stato

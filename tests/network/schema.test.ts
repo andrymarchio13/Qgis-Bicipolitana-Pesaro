@@ -82,7 +82,7 @@ describe('stazioni ricavate dai dati', () => {
       expect(termini.length, `linea ${id}`).toBeGreaterThanOrEqual(2);
       expect(new Set(termini.map((t) => t.id)).size).toBe(termini.length);
     }
-    expect(terminiOfLine('7').map((t) => t.id).sort()).toEqual(['lubiana', 'miralfiore', 'parlotti']);
+    expect(terminiOfLine('7').map((t) => t.id).sort()).toEqual(['canonici', 'lubiana', 'miralfiore']);
     expect(terminiOfLine('5')).toHaveLength(3);
   });
 

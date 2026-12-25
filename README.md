@@ -49,7 +49,7 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
 - Mostra distanza, tempo stimato, linee utilizzate, percentuale di percorso su Bicipolitana.
 - **Mette in risalto il percorso scelto**: alone luminoso pulsante, tratteggio che scorre nel
   verso di marcia e attenuazione del resto della rete, così il tracciato non si confonde con
-  le linee su cui corre.
+  le linee su cui corre. Durante la guida l'animazione si ferma, per non rallentare il telefono.
 - **Simboli leggibili sulla mappa**: i punti di interesse usano la stessa serie di icone
   dell'interfaccia, disegnate su canvas; toccando un gruppo numerato la mappa si apre
   esattamente allo zoom che lo scioglie, e se i punti sono sovrapposti ne mostra l'elenco.
@@ -77,7 +77,7 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
     cerca una strada in avanti, e più si insiste meno propone di tornare indietro. Se in
     avanti la rete non porta a destinazione, l’unica proposta resta l’inversione;
   - la strada già percorsa si attenua; spostando la mappa con le dita smette di inseguire la
-    posizione finché non si tocca **Ricentra**.
+    posizione, e riprende da sola dopo otto secondi o toccando **Ricentra**.
 - **Ti mostra come un ciclista che pedala**, non come un pallino: il segno della posizione e'
   un'icona disegnata su canvas e animata fotogramma per fotogramma, orientata secondo la
   direzione in cui ti muovi. La cadenza della pedalata segue la velocita'
@@ -231,6 +231,7 @@ scripts/                 pipeline GIS (Python)
 
 data/
   raw/                   copia intatta dei GeoPackage e del progetto QGIS
+  tracciati/             le linee ridisegnate sulle strade vere
   geojson/               dati convertiti in WGS84
   processed/             rete stradale completa (solo per il grafo)
   routing/               graph.json, topology_report.json
@@ -266,7 +267,13 @@ tests/                   data/, routing/, utils/, geocoding/, navigation/, netwo
 | `punti_svago` | 12 | Point | parchi, belvedere, area picnic |
 | `strade` | 5.208 | LineString | rete stradale OSM di Pesaro, 679 km |
 
-Estensione: 12,83–13,00 E · 43,84–43,94 N. Lunghezza totale Bicipolitana: **61,06 km**.
+Estensione: 12,83–13,00 E · 43,84–43,94 N. Lunghezza totale delle linee nel
+rilievo originale: 61,06 km.
+
+**Le linee pubblicate non sono quelle del rilievo**, che in più punti tagliava fuori strada: sono
+ridisegnate sulle strade e sulle ciclabili di OpenStreetMap, seguendo la mappa ufficiale 2024 del
+Comune, e misurano **58,64 km**. Il GeoPackage nuovo sta in `data/tracciati/`; criteri, fonti e
+punti ancora incerti sono in [`docs/tracciati.md`](docs/tracciati.md).
 
 ### Anomalie realmente presenti nei dati
 
@@ -344,10 +351,10 @@ grafo planarizzato:
 
 | | |
 |---|---|
-| Nodi | 9.335 |
-| Archi | 12.674 (di cui 1.906 di Bicipolitana) |
+| Nodi | 8.648 |
+| Archi | 13.838 (di cui 3.272 di Bicipolitana) |
 | Componenti connesse | **1** |
-| Bicipolitana raggiungibile | **100%** (61,05 km) |
+| Bicipolitana raggiungibile | **100%** (65,06 km, corsie di ritorno comprese) |
 | `graph.json` | 2,2 MB → **~458 KB** serviti compressi |
 
 ### Illuminazione pubblica: un dato dichiarato, e la sua assenza pure
@@ -757,7 +764,8 @@ QGIS  →  GeoPackage aggiornato  →  data/raw/  →  npm run data  →  public
 ```
 
 1. aggiorna i layer in QGIS e riesporta i `.gpkg`;
-2. copia i file aggiornati in `data/raw/`;
+2. copia i file aggiornati in `data/raw/`; le linee invece si modificano in
+   `data/tracciati/Linee_bicipolitana_2026.gpkg`, che la pipeline legge al posto dell’originale;
 3. esegui `npm run data`;
 4. leggi `docs/data_audit_report.md`: se compaiono problemi bloccanti, correggi in QGIS e ripeti;
 5. esegui `npm test` per verificare che il grafo resti coerente;

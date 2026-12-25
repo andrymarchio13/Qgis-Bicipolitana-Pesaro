@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-31T19:57:16+00:00",
+  "generated_at": "2026-12-25T18:50:34+00:00",
   "project": "Bicipolitana Pesaro",
   "source_project": "Pesaro2026.qgz",
   "crs_source": "EPSG:3004",
@@ -39,6 +39,503 @@
       },
       "total_length_m": 61058.7,
       "exact_duplicate_geometries": []
+    },
+    {
+      "key": "tracciati",
+      "file": "Linee_bicipolitana_2026.gpkg",
+      "layer": "linee_bicipolitana",
+      "feature_count": 795,
+      "geometry_types": {
+        "LineString": 795
+      },
+      "crs_declared": "EPSG:3004",
+      "crs_matches_project": true,
+      "bbox_metric_epsg3004": [
+        2347913.62,
+        4860735.28,
+        2356303.52,
+        4865423.94
+      ],
+      "bbox_wgs84": [
+        12.857877,
+        43.879512,
+        12.960802,
+        43.923609
+      ],
+      "null_geometries": [],
+      "empty_geometries": [],
+      "invalid_geometries": [],
+      "attribute_fields_total": 12,
+      "attribute_fields_populated": 12,
+      "populated_fields": {
+        "fid_linea": 795,
+        "Nome_Linea": 795,
+        "ramo": 795,
+        "tipo": 795,
+        "stato": 795,
+        "osm_id": 795,
+        "highway": 795,
+        "senso": 795,
+        "surface": 787,
+        "lit": 592,
+        "name": 371,
+        "junction": 56
+      },
+      "total_length_m": 65058.9,
+      "exact_duplicate_geometries": [
+        {
+          "feature": 96,
+          "duplicate_of": 76
+        },
+        {
+          "feature": 191,
+          "duplicate_of": 93
+        },
+        {
+          "feature": 192,
+          "duplicate_of": 94
+        },
+        {
+          "feature": 193,
+          "duplicate_of": 95
+        },
+        {
+          "feature": 194,
+          "duplicate_of": 9
+        },
+        {
+          "feature": 199,
+          "duplicate_of": 186
+        },
+        {
+          "feature": 200,
+          "duplicate_of": 187
+        },
+        {
+          "feature": 201,
+          "duplicate_of": 188
+        },
+        {
+          "feature": 208,
+          "duplicate_of": 206
+        },
+        {
+          "feature": 272,
+          "duplicate_of": 158
+        },
+        {
+          "feature": 275,
+          "duplicate_of": 271
+        },
+        {
+          "feature": 380,
+          "duplicate_of": 302
+        },
+        {
+          "feature": 381,
+          "duplicate_of": 303
+        },
+        {
+          "feature": 382,
+          "duplicate_of": 304
+        },
+        {
+          "feature": 383,
+          "duplicate_of": 305
+        },
+        {
+          "feature": 384,
+          "duplicate_of": 306
+        },
+        {
+          "feature": 418,
+          "duplicate_of": 330
+        },
+        {
+          "feature": 442,
+          "duplicate_of": 417
+        },
+        {
+          "feature": 443,
+          "duplicate_of": 330
+        },
+        {
+          "feature": 444,
+          "duplicate_of": 419
+        },
+        {
+          "feature": 565,
+          "duplicate_of": 541
+        },
+        {
+          "feature": 566,
+          "duplicate_of": 542
+        },
+        {
+          "feature": 567,
+          "duplicate_of": 543
+        },
+        {
+          "feature": 568,
+          "duplicate_of": 544
+        },
+        {
+          "feature": 569,
+          "duplicate_of": 545
+        },
+        {
+          "feature": 570,
+          "duplicate_of": 546
+        },
+        {
+          "feature": 583,
+          "duplicate_of": 485
+        },
+        {
+          "feature": 584,
+          "duplicate_of": 486
+        },
+        {
+          "feature": 592,
+          "duplicate_of": 492
+        },
+        {
+          "feature": 593,
+          "duplicate_of": 493
+        },
+        {
+          "feature": 601,
+          "duplicate_of": 456
+        },
+        {
+          "feature": 609,
+          "duplicate_of": 339
+        },
+        {
+          "feature": 610,
+          "duplicate_of": 340
+        },
+        {
+          "feature": 642,
+          "duplicate_of": 367
+        },
+        {
+          "feature": 650,
+          "duplicate_of": 551
+        },
+        {
+          "feature": 651,
+          "duplicate_of": 552
+        },
+        {
+          "feature": 652,
+          "duplicate_of": 553
+        },
+        {
+          "feature": 653,
+          "duplicate_of": 554
+        },
+        {
+          "feature": 657,
+          "duplicate_of": 558
+        },
+        {
+          "feature": 658,
+          "duplicate_of": 559
+        },
+        {
+          "feature": 659,
+          "duplicate_of": 560
+        },
+        {
+          "feature": 660,
+          "duplicate_of": 561
+        },
+        {
+          "feature": 661,
+          "duplicate_of": 562
+        },
+        {
+          "feature": 662,
+          "duplicate_of": 563
+        },
+        {
+          "feature": 663,
+          "duplicate_of": 564
+        },
+        {
+          "feature": 666,
+          "duplicate_of": 542
+        },
+        {
+          "feature": 669,
+          "duplicate_of": 544
+        },
+        {
+          "feature": 670,
+          "duplicate_of": 545
+        },
+        {
+          "feature": 671,
+          "duplicate_of": 546
+        },
+        {
+          "feature": 672,
+          "duplicate_of": 571
+        },
+        {
+          "feature": 675,
+          "duplicate_of": 573
+        },
+        {
+          "feature": 676,
+          "duplicate_of": 574
+        },
+        {
+          "feature": 677,
+          "duplicate_of": 575
+        },
+        {
+          "feature": 678,
+          "duplicate_of": 576
+        },
+        {
+          "feature": 679,
+          "duplicate_of": 577
+        },
+        {
+          "feature": 680,
+          "duplicate_of": 578
+        },
+        {
+          "feature": 681,
+          "duplicate_of": 579
+        },
+        {
+          "feature": 682,
+          "duplicate_of": 580
+        },
+        {
+          "feature": 683,
+          "duplicate_of": 581
+        },
+        {
+          "feature": 684,
+          "duplicate_of": 582
+        },
+        {
+          "feature": 685,
+          "duplicate_of": 485
+        },
+        {
+          "feature": 686,
+          "duplicate_of": 486
+        },
+        {
+          "feature": 687,
+          "duplicate_of": 585
+        },
+        {
+          "feature": 688,
+          "duplicate_of": 586
+        },
+        {
+          "feature": 689,
+          "duplicate_of": 587
+        },
+        {
+          "feature": 690,
+          "duplicate_of": 588
+        },
+        {
+          "feature": 691,
+          "duplicate_of": 589
+        },
+        {
+          "feature": 692,
+          "duplicate_of": 590
+        },
+        {
+          "feature": 693,
+          "duplicate_of": 591
+        },
+        {
+          "feature": 694,
+          "duplicate_of": 492
+        },
+        {
+          "feature": 695,
+          "duplicate_of": 493
+        },
+        {
+          "feature": 696,
+          "duplicate_of": 494
+        },
+        {
+          "feature": 699,
+          "duplicate_of": 456
+        },
+        {
+          "feature": 700,
+          "duplicate_of": 602
+        },
+        {
+          "feature": 701,
+          "duplicate_of": 603
+        },
+        {
+          "feature": 702,
+          "duplicate_of": 604
+        },
+        {
+          "feature": 703,
+          "duplicate_of": 605
+        },
+        {
+          "feature": 704,
+          "duplicate_of": 606
+        },
+        {
+          "feature": 705,
+          "duplicate_of": 607
+        },
+        {
+          "feature": 706,
+          "duplicate_of": 608
+        },
+        {
+          "feature": 707,
+          "duplicate_of": 339
+        },
+        {
+          "feature": 708,
+          "duplicate_of": 340
+        },
+        {
+          "feature": 709,
+          "duplicate_of": 611
+        },
+        {
+          "feature": 710,
+          "duplicate_of": 612
+        },
+        {
+          "feature": 711,
+          "duplicate_of": 613
+        },
+        {
+          "feature": 712,
+          "duplicate_of": 614
+        },
+        {
+          "feature": 713,
+          "duplicate_of": 615
+        },
+        {
+          "feature": 714,
+          "duplicate_of": 616
+        },
+        {
+          "feature": 715,
+          "duplicate_of": 617
+        },
+        {
+          "feature": 716,
+          "duplicate_of": 618
+        },
+        {
+          "feature": 717,
+          "duplicate_of": 619
+        },
+        {
+          "feature": 718,
+          "duplicate_of": 620
+        },
+        {
+          "feature": 719,
+          "duplicate_of": 621
+        },
+        {
+          "feature": 720,
+          "duplicate_of": 622
+        },
+        {
+          "feature": 721,
+          "duplicate_of": 623
+        },
+        {
+          "feature": 722,
+          "duplicate_of": 624
+        },
+        {
+          "feature": 723,
+          "duplicate_of": 625
+        },
+        {
+          "feature": 724,
+          "duplicate_of": 626
+        },
+        {
+          "feature": 725,
+          "duplicate_of": 627
+        },
+        {
+          "feature": 726,
+          "duplicate_of": 628
+        },
+        {
+          "feature": 727,
+          "duplicate_of": 629
+        },
+        {
+          "feature": 728,
+          "duplicate_of": 630
+        },
+        {
+          "feature": 732,
+          "duplicate_of": 632
+        },
+        {
+          "feature": 733,
+          "duplicate_of": 633
+        },
+        {
+          "feature": 736,
+          "duplicate_of": 635
+        },
+        {
+          "feature": 737,
+          "duplicate_of": 640
+        },
+        {
+          "feature": 738,
+          "duplicate_of": 641
+        },
+        {
+          "feature": 739,
+          "duplicate_of": 367
+        },
+        {
+          "feature": 742,
+          "duplicate_of": 644
+        },
+        {
+          "feature": 743,
+          "duplicate_of": 645
+        },
+        {
+          "feature": 744,
+          "duplicate_of": 646
+        },
+        {
+          "feature": 745,
+          "duplicate_of": 647
+        },
+        {
+          "feature": 748,
+          "duplicate_of": 649
+        }
+      ]
     },
     {
       "key": "servizi",
@@ -1548,6 +2045,7 @@
   "blocking_issues": [],
   "warnings": [
     "Layer `linee_bicipolitana`: 0 geometrie nulle e 1 vuote — escluse dalle elaborazioni.",
+    "Layer `linee_bicipolitana`: 113 geometrie duplicate esatte.",
     "Linee prive di colore nella simbologia QGIS: 13",
     "Colore #1f78b4 condiviso da linee 2, 5.",
     "La rete Bicipolitana ha 14 componenti non connesse a livello di estremi; la connessione effettiva passa dai 31 attraversamenti fra linee, nodalizzati nel grafo di routing."

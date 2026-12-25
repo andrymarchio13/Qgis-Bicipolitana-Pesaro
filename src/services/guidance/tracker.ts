@@ -7,6 +7,10 @@
  * tragitto intero si puo' rifare nei test, senza telefono e senza aspettare.
  */
 import {
+  APART_METERS,
+  APART_MS,
+  APART_REROUTE_METERS,
+  APPROXIMATE_MAX_METERS,
   ARRIVAL_THRESHOLD_METERS,
   GPS_MAX_ACCEPTABLE_ACCURACY_METERS,
   MOVING_SPEED,
@@ -51,6 +55,10 @@ export interface Tracking {
   ignoredTurnBacks: number;
 
   offRouteSince: number | null;
+  /** Da quando si percorre un'altra strada, accanto a quella indicata. */
+  apartSince: number | null;
+  /** Metri percorsi quando la guida e' ripartita dalla strada accanto. */
+  apartReroutedAt: number | null;
   oppositeSince: number | null;
   oppositeFrom: number;
   lastRerouteAt: number | null;
@@ -71,6 +79,8 @@ export const INITIAL_TRACKING: Tracking = {
   hasRerouted: false,
   ignoredTurnBacks: 0,
   offRouteSince: null,
+  apartSince: null,
+  apartReroutedAt: null,
   oppositeSince: null,
   oppositeFrom: 0,
   lastRerouteAt: null,
@@ -115,6 +125,7 @@ const onNewRoute = (state: Tracking, route: Route): Tracking => ({
   isOffRoute: false,
   isWrongWay: false,
   offRouteSince: null,
+  apartSince: null,
   oppositeSince: null,
 });
 
@@ -157,7 +168,8 @@ export function advance(
   if (!match) return state;
 
   const isReliable = position.accuracy <= GPS_MAX_ACCEPTABLE_ACCURACY_METERS;
-  const isApproximate = isApproximateAt(route, match.offsetMeters);
+  const isApproximate =
+    match.distanceMeters < APPROXIMATE_MAX_METERS && isApproximateAt(route, match.offsetMeters);
   const deviation =
     position.heading !== null && isMoving(position)
       ? Math.abs(angleDelta(position.heading, match.bearing))
@@ -171,6 +183,11 @@ export function advance(
   const isOff =
     !isApproximate && (isLeaving || match.distanceMeters > tolerance(position.accuracy));
   const offRouteSince = isOff ? (state.offRouteSince ?? now) : null;
+
+  const isApart =
+    isReliable &&
+    !isApproximate &&
+    match.distanceMeters > Math.max(APART_METERS, position.accuracy * 1.5);
 
   const isOpposite =
     isReliable && !isApproximate && deviation !== null && deviation > OPPOSITE_DEGREES;
@@ -196,6 +213,7 @@ export function advance(
     furthestMeters: Math.max(state.furthestMeters, match.offsetMeters),
     topSpeed: topSpeedOf(state.topSpeed, position.speed),
     offRouteSince,
+    apartSince: isApart ? (state.apartSince ?? now) : null,
     // Sul percorso l'avviso si spegne subito; per accendersi aspetta conferma.
     isOffRoute: offRouteSince !== null && now - offRouteSince >= REROUTE_DEBOUNCE_MS / 2,
     oppositeSince,
@@ -208,11 +226,22 @@ export function advance(
   };
 }
 
+/** Su un'altra strada, vicina a quella indicata, da abbastanza tempo e metri. */
+function isFollowingAnotherRoad(state: Tracking, now: number): boolean {
+  if (state.apartSince === null || now - state.apartSince < APART_MS) return false;
+  if (!state.lastPosition || !isMoving(state.lastPosition)) return false;
+  return (
+    state.apartReroutedAt === null ||
+    state.riddenMeters - state.apartReroutedAt >= APART_REROUTE_METERS
+  );
+}
+
 /** True quando il percorso non descrive piu' quello che si sta facendo. */
 export function needsReroute(state: Tracking, now: number): boolean {
   if (state.hasArrived) return false;
   if (state.lastRerouteAt !== null && now - state.lastRerouteAt < REROUTE_COOLDOWN_MS) return false;
   if (state.offRouteSince !== null && now - state.offRouteSince >= REROUTE_DEBOUNCE_MS) return true;
+  if (isFollowingAnotherRoad(state, now)) return true;
   return (
     state.isWrongWay &&
     state.oppositeSince !== null &&
@@ -224,6 +253,8 @@ export function needsReroute(state: Tracking, now: number): boolean {
 export const afterReroute = (state: Tracking, now: number): Tracking => ({
   ...state,
   lastRerouteAt: now,
+  apartReroutedAt: isFollowingAnotherRoad(state, now) ? state.riddenMeters : state.apartReroutedAt,
+  apartSince: null,
   offRouteSince: null,
   oppositeSince: null,
   oppositeFrom: state.riddenMeters,

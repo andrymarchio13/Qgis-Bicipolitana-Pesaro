@@ -51,7 +51,7 @@ describe('montaggio delle frasi', () => {
 
   it('non pronuncia il nome della destinazione, che non è registrato', () => {
     const casi = [
-      ['Sei arrivato: Rocca Costanza.', 'Sei arrivato a destinazione.'],
+      ['Arrivo: Rocca Costanza.', 'Arrivo a destinazione.'],
       [
         'Si parte. Vai a piedi fino a Via G. Rossini, 3. In tutto 300 metri.',
         'Si parte. Vai a piedi fino alla destinazione. In tutto 300 metri.',
@@ -115,7 +115,7 @@ describe('copertura della voce registrata', () => {
       'Inverti la marcia',
       'Prosegui a piedi fino a Piazza del Popolo',
       'Pedala fino a Piazza del Popolo, fuori dalla rete del progetto',
-      'Sei arrivato: Piazza del Popolo',
+      'Arrivo: Piazza del Popolo',
     ];
     const route = {
       id: 'prova',

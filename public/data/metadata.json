@@ -3,6 +3,7 @@
   "source": "QGIS project Pesaro2026",
   "sourceFiles": [
     "Linee_bicipolitana.gpkg",
+    "Linee_bicipolitana_2026.gpkg",
     "servizi_bicipolitana.gpkg",
     "Ostacoli.gpkg",
     "Svago.gpkg",
@@ -12,9 +13,9 @@
   "webCrs": "EPSG:4326",
   "metricCrs": "EPSG:3004",
   "simplifyToleranceMeters": 1.0,
-  "generatedAt": "2026-08-31T19:57:18+00:00",
+  "generatedAt": "2026-12-25T18:50:58+00:00",
   "sources": [
-    "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS)",
+    "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS; tracciati verificati sulla Pesaro Citymap Bicycle, edizione 2024)",
     "OpenStreetMap contributors (rete stradale, servizi, ostacoli, punti di svago)",
     "Regione Marche (ortofoto/CTR di supporto alla digitalizzazione)"
   ],
@@ -56,7 +57,7 @@
     }
   ],
   "fileSizesBytes": {
-    "linee_bicipolitana.geojson": 21356,
+    "linee_bicipolitana.geojson": 33955,
     "servizi.geojson": 12425,
     "ostacoli.geojson": 14015,
     "svago.geojson": 3952,

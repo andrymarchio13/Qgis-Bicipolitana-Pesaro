@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 RAW = ROOT / "data" / "raw"
+TRACCIATI = ROOT / "data" / "tracciati"
 PROCESSED = ROOT / "data" / "processed"
 GEOJSON = ROOT / "data" / "geojson"
 METADATA = ROOT / "data" / "metadata"
@@ -29,6 +30,9 @@ CRS_METRIC = "EPSG:3004"   # usato per tutte le misure metriche
 # (file gpkg, nome layer, chiave logica)
 SOURCES = {
     "linee":   (RAW / "Linee_bicipolitana.gpkg", "linee_bicipolitana"),
+    # Linee ridisegnate nel dicembre 2026 sulle strade e ciclabili reali (vedi
+    # docs/tracciati.md). L'originale in data/raw resta la base dell'audit.
+    "tracciati": (TRACCIATI / "Linee_bicipolitana_2026.gpkg", "linee_bicipolitana"),
     "servizi": (RAW / "servizi_bicipolitana.gpkg", "servizi_bicipolitana"),
     "ostacoli": (RAW / "Ostacoli.gpkg", "ostacoli_bicipolitana"),
     "svago":   (RAW / "Svago.gpkg", "punti_svago"),

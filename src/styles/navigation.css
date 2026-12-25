@@ -78,12 +78,20 @@
   z-index: 5;
 }
 
+/* A destra e sopra a tutto: a sinistra c'e' il meteo, che aperto e' largo. */
 .map-recenter {
   position: absolute;
-  bottom: 28px;
-  left: 50%;
-  z-index: 4;
-  transform: translateX(-50%);
+  right: 12px;
+  bottom: 40px;
+  z-index: 7;
+  min-height: 48px;
+}
+
+/* Disegnato a 192 px: resta nitido, e si legge con il telefono sul manubrio. */
+.map-cyclist {
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
 }
 
 .nav-screen__footer {

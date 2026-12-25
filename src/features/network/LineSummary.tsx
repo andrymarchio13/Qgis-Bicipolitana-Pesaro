@@ -6,7 +6,7 @@ import { formatKm, formatMinutes } from '../../utils/format';
 import { LineSwatch } from './LineStroke';
 import { branchesOfLine, terminiOfLine } from './network';
 
-/** «Viale Parigi – Strada della Fornace Vecchia», con l'eventuale terzo capo. */
+/** «Viale Parigi – Strada dei Pioppi», con l'eventuale terzo capo. */
 export function lineRoute(id: string): string {
   const [first, last, ...others] = terminiOfLine(id).map((station) => station.name);
   const main = `${first} – ${last}`;

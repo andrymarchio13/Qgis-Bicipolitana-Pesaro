@@ -12,6 +12,9 @@ finisce e quelli in cui due linee si toccano. Questo script li misura:
 
 I nomi sono quelli della strada OpenStreetMap piu' vicina: servono a
 riconoscere il luogo e NON sono denominazioni ufficiali delle fermate.
+Il capolinea della Linea 3 sulla mappa ufficiale 2024 si chiama "Borgo S.
+Maria", ma la frazione e' oltre due chilometri piu' in la': qui vale la regola
+di tutti gli altri, la strada piu' vicina.
 
 Uso: python scripts/build-stations.py
 """
@@ -29,8 +32,10 @@ OUTPUT = ROOT / "src" / "features" / "network" / "stations.json"
 # Oltre questa distanza due tracciati non si considerano in contatto. Trenta
 # metri sono i due lati di un viale o il diametro di una rotatoria.
 MAX_GAP_M = 30.0
-# Entro questa distanza dall'estremo di un tronco il punto e' un capolinea.
-TERMINUS_M = 60.0
+# Entro questa distanza dall'estremo di un tronco il punto e' un capolinea: la
+# Linea 5 comincia oltre il sottopasso in cui incontra la 2, a una sessantina di
+# metri.
+TERMINUS_M = 75.0
 
 LON0, LAT0 = 12.9, 43.9
 KX = math.cos(math.radians(LAT0)) * 111320
@@ -41,47 +46,46 @@ STATIONS = [
     ("napoli", "Viale Napoli", (621, 2338), ["1", "2"]),
     ("repubblica", "Viale della Repubblica", (1441, 1528), ["1", "2"]),
     ("matteotti", "Piazzale Matteotti", (1209, 977), ["1", "4"]),
-    ("bramante", "Viale Bramante", (598, 654), ["1", "6", "8"]),
-    ("falcone", "Piazzale Falcone e Borsellino", (490, 709), ["1", "11"]),
-    ("marche", "Strada delle Marche", (2552, 428), ["2", "5.1"]),
-    ("loreto", "Largo Madonna di Loreto", (1408, 533), ["4", "5.1"]),
-    ("belgioioso", "Via Belgioioso", (846, -440), ["5.1", "13", "A"]),
-    ("lubiana", "Via Lubiana", (670, -955), ["5.1", "7.1"]),
-    ("goito", "Via Goito", (-49, -767), ["7.0", "7.1"]),
-    ("volontari", "Via Volontari del Sangue", (-112, -885), ["5.0", "7.0"]),
-    ("nanterre", "Via Nanterre", (-395, -690), ["5.0", "7.0"]),
-    ("castagni", "Strada Pantano Castagni", (762, -1385), ["5.1", "B"]),
-    ("miralfiore", "Via del Miralfiore", (367, 423), ["7.1", "8", "9"]),
-    ("cimarosa", "Via Cimarosa", (22, 136), ["7.1", "8", "9"]),
-    ("solferino", "Via Solferino", (-112, -97), ["7.1", "13", "A"]),
+    ("falcone", "Piazzale Falcone e Borsellino", (495, 712), ["1", "8", "11"]),
+    ("bramante", "Viale Bramante", (598, 654), ["6", "8"]),
+    ("marche", "Strada delle Marche", (2550, 446), ["2", "5.0"]),
+    ("loreto", "Largo Madonna di Loreto", (1408, 533), ["4", "5.0"]),
+    ("belgioioso", "Via Belgioioso", (846, -440), ["5.0", "13", "A"]),
+    ("giolitti", "Via Giolitti", (724, -433), ["6", "13", "A"]),
+    ("dandolo", "Via Pantano", (788, -537), ["5.0", "6"]),
+    ("lubiana", "Via Lubiana", (670, -955), ["5.0", "5.1", "7.0"]),
+    ("goito", "Via Goito", (-171, -537), ["7.0", "7.1"]),
+    ("nanterre", "Via Nanterre", (-395, -690), ["5.1", "7.1"]),
+    ("castagni", "Strada Pantano Castagni", (762, -1385), ["5.0", "B"]),
+    ("miralfiore", "Via del Miralfiore", (367, 423), ["7.0", "8", "9"]),
+    ("cimarosa", "Via Cimarosa", (22, 136), ["8", "9"]),
+    ("solferino", "Via Solferino", (-112, -97), ["7.0", "13", "A"]),
     ("ponchielli", "Via Ponchielli", (-172, -57), ["8", "13", "A"]),
-    ("arezzo", "Via Guido d’Arezzo", (-516, -559), ["7.0", "8"]),
-    ("respighi", "Via Respighi", (-473, 235), ["9", "13", "A"]),
+    ("arezzo", "Via Guido d’Arezzo", (-579, -479), ["5.1", "8"]),
+    ("respighi", "Via Respighi", (-501, 228), ["9", "13", "A"]),
     ("gradara", "Via Gradara", (-705, 446), ["3", "10", "13", "A"]),
-    ("ascoli", "Largo Ascoli Piceno", (-828, 606), ["10", "13", "A"]),
+    ("ascoli", "Largo Ascoli Piceno", (-815, 598), ["10", "13", "A"]),
     ("milano", "Via Milano", (-440, 960), ["10", "11"]),
     ("ponte", "Ponte 25 Aprile", (-228, 895), ["3", "11"]),
     ("gagarin", "Via Gagarin", (-1745, 965), ["3", "13", "A"]),
     ("timavo", "Strada Timavo", (-2005, 942), ["12", "13", "A"]),
-    ("cardinali", "Pista Cardinali", (-1925, 869), ["3", "12"]),
+    ("cardinali", "Pista Cardinali", (-1931, 863), ["3", "12"]),
     ("mondini", "Via Mondini", (-2330, 1000), ["12", "13", "A"]),
-    ("chienti", "Via Chienti", (-2650, 1275), ["12", "13", "A"]),
-    ("paganini", "Via Paganini", (-1200, -488), ["9", "10"]),
-    ("mancini", "Strada Fornace Mancini", (-3162, 1793), ["13", "A"]),
-    ("sejore", "Lungomare Fosso Sejore", (4980, -2115), ["2"]),
-    ("parigi", "Viale Parigi", (-224, 2397), ["3"]),
-    ("fornace", "Strada della Fornace Vecchia", (-4789, -498), ["3"]),
+    ("liri", "Via Liri", (-2501, 1166), ["12", "13", "A"]),
+    ("paganini", "Via Paganini", (-1204, -491), ["9", "10"]),
+    ("mancini", "Strada Fornace Mancini", (-3158, 1801), ["13", "A"]),
+    ("sejore", "Lungomare Fosso Sejore", (4983, -2060), ["2"]),
+    ("parigi", "Viale Parigi", (-272, 2402), ["3"]),
+    ("pioppi", "Strada dei Pioppi", (-3426, -452), ["3"]),
     ("paciotti", "Via Paciotti", (2156, -895), ["4"]),
-    ("castagni-sud", "Strada Pantano Castagni sud", (412, -1992), ["5.1"]),
-    ("dandolo", "Via Pantano", (694, -286), ["6"]),
-    ("parlotti", "Via Parlotti", (-2155, -1318), ["7.0"]),
-    ("montenevoso", "Via Montenevoso", (-355, 1097), ["10"]),
-    ("fabbrecce", "Via Santa Maria Fabbrecce", (-1837, 1216), ["11"]),
-    ("liri", "Via Liri", (-2456, 1138), ["12"]),
-    ("ferraris", "Via Ferraris", (1564, -350), ["13"]),
+    ("castagni-sud", "Strada Pantano Castagni sud", (422, -1978), ["5.0"]),
+    ("canonici", "Via dei Canonici", (-2432, -1383), ["7.1"]),
+    ("montenevoso", "Via Montenevoso", (-359, 1097), ["10"]),
+    ("fabbrecce", "Via Santa Maria Fabbrecce", (-1826, 1181), ["11"]),
+    ("ferraris", "Via Ferraris", (1564, -350), ["13", "A"]),
     ("kennedy", "Via Kennedy", (1698, -297), ["A"]),
     ("bonini", "Via Bonini", (-48, -1104), ["B"]),
-    ("lombroso", "Via Lombroso", (2604, -1433), ["B"]),
+    ("lombroso", "Via Lombroso", (2611, -1434), ["B"]),
 ]
 
 

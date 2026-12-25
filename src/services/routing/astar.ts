@@ -161,6 +161,11 @@ export interface AStarOptions {
    * strade a traffico intenso sono vietate.
    */
   busyEscapeMeters?: number;
+  /**
+   * Chi e' gia' su una strada a traffico intenso puo' proseguirci entro questo
+   * raggio dalla partenza, a un costo piu' basso di quello dell'ultima risorsa.
+   */
+  busyAhead?: { radiusMeters: number; factor: number };
   /** Costo aggiunto a un arco secondo il nodo da cui lo si imbocca. */
   extraCost?: (from: number, entry: AdjacencyEntry) => number;
   /** Limite di sicurezza sui nodi esplorati. */
@@ -196,6 +201,10 @@ export function findPath(
   const nearTerminal = (node: number): boolean =>
     haversine(index.nodes[node], startPoint) <= busyEscape ||
     haversine(index.nodes[node], goalPoint) <= busyEscape;
+
+  const ahead = options.busyAhead;
+  const isAhead = (node: number): boolean =>
+    ahead !== undefined && haversine(index.nodes[node], startPoint) <= ahead.radiusMeters;
 
   const gScore = new Float64Array(index.nodes.length).fill(Number.POSITIVE_INFINITY);
   const cameFrom = new Int32Array(index.nodes.length).fill(-1);
@@ -249,11 +258,13 @@ export function findPath(
       // arrivare a destinazione.
       const escape =
         busy && busyRoads === 'forbid' && nearTerminal(current) && nearTerminal(entry.to);
-      if (busy && busyRoads === 'forbid' && !escape) continue;
+      const riding = busy && isAhead(current) && isAhead(entry.to);
+      if (busy && busyRoads === 'forbid' && !escape && !riding) continue;
       let cost = edgeCost(entry.edge, profile, lineAt[current]);
       // Anche dentro il margine la statale resta l'ultima scelta: il permesso
       // serve a poter uscire di casa, non a guadagnare una scorciatoia.
-      if (busy && (escape || busyRoads === 'penalise')) cost *= BUSY_ROAD_PENALTY_FACTOR;
+      if (ahead && riding) cost *= ahead.factor;
+      else if (busy && (escape || busyRoads === 'penalise')) cost *= BUSY_ROAD_PENALTY_FACTOR;
       if (penalised?.has(entry.edge.i)) cost *= penaltyFactor;
       // Si aggiunge soltanto: l'euristica resta ammissibile.
       if (options.extraCost) cost += options.extraCost(current, entry);

@@ -54,6 +54,8 @@ export interface Announcement {
 }
 
 const ARRIVED = 'Sei arrivato a destinazione.';
+/** Negli ultimi metri, prima dell'arrivo vero e proprio. */
+const ARRIVING = 'Stai per arrivare a destinazione.';
 const REROUTING = 'Ricalcolo il percorso.';
 const OFF_ROUTE = 'Sei fuori percorso.';
 const TURN_BACK = 'Inverti la marcia appena puoi.';
@@ -83,7 +85,7 @@ export function phrasesFor(route: Route): string[] {
   });
   // Le svolte ci sono tutte: un ricalcolo puo' chiederle dove manca la rete.
   const turns = reroutePhrases(turnTexts());
-  return [startText(route), OFF_ROUTE, TURN_BACK, REROUTING, ARRIVED, ...distances, ...maneuvers, ...turns];
+  return [startText(route), OFF_ROUTE, TURN_BACK, REROUTING, ARRIVING, ARRIVED, ...distances, ...maneuvers, ...turns];
 }
 
 /**
@@ -187,11 +189,9 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
   const { now, prepare } = announcementDistances(input.speed ?? null);
 
   if (distanceToManeuver <= now) {
-    // L'arrivo si legge com'e' scritto: "Ora, sei arrivato" direbbe due volte
-    // la stessa cosa. Se pero' c'e' una manovra attaccata, la frase serve.
-    const isLast = instruction.type === 'arrive' && !chainedTail(instruction, next);
-    const testo = isLast ? instruction.text : `Ora, ${manovra}`;
-    return { key: `now:${base}`, kind: 'now', text: `${testo}.` };
+    // Mancano ancora dei metri: che si e' arrivati si dice solo una volta li'.
+    const text = instruction.type === 'arrive' ? ARRIVING : `Ora, ${manovra}.`;
+    return { key: `now:${base}`, kind: 'now', text };
   }
 
   if (distanceToManeuver <= prepare) {

@@ -26,14 +26,17 @@ import { boundsOf } from '../../utils/geo';
 import { poisAlongRoute } from '../../services/alongRoute';
 import { useAppStore, LAYER_CATEGORIES } from '../../store/useAppStore';
 import type { UserPosition } from '../../hooks/useLocation';
-import type { CyclistMarker } from './cyclistMarker';
 import { iconIdFor, registerIcons, reportIconIdFor } from './mapIcons';
 import { EMPTY_FC, LINE_LAYERS, SOURCE, installLayers } from './mapLayers';
 import { routeFeatures } from './routeFeatures';
-import { useFollowCamera } from './useFollowCamera';
+import { useCyclist } from './useCyclist';
+import { FOLLOW_PITCH, FOLLOW_ZOOM, useFollowCamera } from './useFollowCamera';
 import { Icon } from '../UI';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+/** Ogni quanti metri si ridisegna il tratto di percorso gia' fatto. */
+const DONE_STEP_METERS = 20;
 
 export interface MapViewProps {
   route: Route | null;
@@ -151,7 +154,6 @@ export function MapView({
   const [isLoaded, setLoaded] = useState(false);
   const popup = useRef<maplibregl.Popup | null>(null);
   const fallbackApplied = useRef(false);
-  const cyclistMarker = useRef<CyclistMarker | null>(null);
 
   const data = useAppStore((s) => s.data);
   const layers = useAppStore((s) => s.layers);
@@ -176,11 +178,15 @@ export function MapView({
   useEffect(() => {
     if (!container.current || map.current) return;
 
+    // In guida si apre gia' dove si e': partire dal centro citta' farebbe
+    // scaricare una mappa che non serve e aspettare per vedersi.
+    const start = followUser ? (displayPosition ?? null) : null;
     const instance = new maplibregl.Map({
       container: container.current,
       style: BASEMAP_STYLE_URL || rasterStyle(),
-      center: PESARO_CENTER,
-      zoom: MAP_DEFAULT_ZOOM,
+      center: start ?? PESARO_CENTER,
+      zoom: start ? FOLLOW_ZOOM : MAP_DEFAULT_ZOOM,
+      pitch: start ? FOLLOW_PITCH : 0,
       minZoom: MAP_MIN_ZOOM,
       maxZoom: MAP_MAX_ZOOM,
       interactive,
@@ -200,7 +206,7 @@ export function MapView({
       if (instance.getSource(SOURCE.lines)) return;
       ready.current = true;
 
-      registerIcons(instance, cyclistMarker);
+      registerIcons(instance);
       installLayers(instance);
       setLoaded(true);
       collapseCreditsOnPhone(instance);
@@ -469,12 +475,15 @@ export function MapView({
     else map.current.once('load', apply);
   }, [route, otherRoutes, setData]);
 
+  // Il tratto gia' fatto si aggiorna a passi: rifarlo a ogni punto GPS, su un
+  // telefono lento, non lascia alla mappa il tempo di disegnarlo.
+  const drawnMeters = Math.floor(traveledMeters / DONE_STEP_METERS) * DONE_STEP_METERS;
   useEffect(() => {
     if (!isLoaded) return;
-    const { ahead, done } = routeFeatures(route, traveledMeters);
+    const { ahead, done } = routeFeatures(route, drawnMeters);
     setData(SOURCE.route, ahead);
     setData(SOURCE.done, done);
-  }, [route, traveledMeters, isLoaded, setData]);
+  }, [route, drawnMeters, isLoaded, setData]);
 
   /*
    * Messa in evidenza del percorso consigliato.
@@ -487,7 +496,8 @@ export function MapView({
    *   3. dopo il lampo resta una pulsazione lenta dell'alone e un tratteggio
    *      che scorre nel verso di marcia.
    *
-   * L'animazione viene disattivata se il sistema chiede meno movimento.
+   * L'animazione viene disattivata durante la guida e se il sistema chiede
+   * meno movimento.
    */
   useEffect(() => {
     const instance = map.current;
@@ -532,7 +542,9 @@ export function MapView({
       return;
     }
 
-    if (reduceMotion) {
+    // In marcia l'occhio va sulla strada, e un'animazione continua occuperebbe
+    // il telefono proprio mentre deve spostare la mappa.
+    if (reduceMotion || cyclist) {
       instance.setPaintProperty('route-glow', 'line-opacity', 0.35);
       return;
     }
@@ -575,7 +587,7 @@ export function MapView({
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [route, highlightedLineId, isLoaded]);
+  }, [route, highlightedLineId, isLoaded, cyclist]);
 
   // Origine / destinazione
   useEffect(() => {
@@ -607,41 +619,24 @@ export function MapView({
     () => displayPosition ?? (userPosition ? [userPosition.lng, userPosition.lat] : null),
     [displayPosition, userPosition],
   );
+  const hasCyclist = useCyclist(map, isLoaded, { enabled: cyclist, point, course, speed });
   useEffect(() => {
-    if (!map.current) return;
-    const apply = (): void => {
-      if (!point) {
-        setData(SOURCE.user, EMPTY_FC);
-        return;
-      }
-      // Un solo segno di posizione: niente alone di precisione, che con la
-      // posizione agganciata al percorso appariva come un secondo pallino.
-      const features: GeoJSON.Feature[] = [
-        {
-          type: 'Feature',
-          properties: {
-            kind: 'position',
-            rider: cyclist,
-            // Senza direzione nota il ciclista punta verso l'alto della mappa
-            // invece di ruotare a caso a ogni punto GPS impreciso.
-            course: course ?? 0,
-          },
-          geometry: { type: 'Point', coordinates: point },
-        },
-      ];
-      setData(SOURCE.user, { type: 'FeatureCollection', features });
-    };
-    if (ready.current) apply();
-    else map.current.once('load', apply);
-  }, [point, cyclist, course, setData]);
-
-  // La pedalata segue la velocita' reale: da fermi il ciclista non pedala.
-  useEffect(() => {
-    cyclistMarker.current?.setSpeed(cyclist ? speed : null);
-    // Ripartire da fermo non genera un nuovo fotogramma da solo: l'animazione
-    // si e' spenta proprio per non tenere sveglia la mappa.
-    if (cyclist && speed !== null) map.current?.triggerRepaint();
-  }, [cyclist, speed]);
+    if (!isLoaded) return;
+    // Un solo segno di posizione: niente alone di precisione, che con la
+    // posizione agganciata al percorso appariva come un secondo pallino.
+    const isDot = point !== null && !hasCyclist;
+    setData(
+      SOURCE.user,
+      isDot
+        ? {
+            type: 'FeatureCollection',
+            features: [
+              { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: point } },
+            ],
+          }
+        : EMPTY_FC,
+    );
+  }, [point, hasCyclist, isLoaded, setData]);
 
   // Inquadratura
   useEffect(() => {
@@ -671,7 +666,7 @@ export function MapView({
         aria-label="Mappa della Bicipolitana di Pesaro"
       />
       {followUser && !isFollowing ? (
-        <button type="button" className="btn btn--sm map-recenter" onClick={recenter}>
+        <button type="button" className="btn btn--primary btn--sm map-recenter" onClick={recenter}>
           <Icon name="locate" size={20} />
           Ricentra
         </button>

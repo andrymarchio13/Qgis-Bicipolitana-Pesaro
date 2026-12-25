@@ -11,12 +11,6 @@ import { ICONS, type IconName, type IconNode } from '../../config/icons';
 import { LINE_STYLES, type LineStyle } from '../../config/lineStyle';
 import { POI_ICON, POI_KIND_COLOR, poiKindOf } from '../../config/poi';
 import { REPORT_TYPES } from '../../services/reports';
-import {
-  createCyclistMarker,
-  CYCLIST_ICON_ID,
-  CYCLIST_PIXEL_RATIO,
-  type CyclistMarker,
-} from './cyclistMarker';
 
 const ICON_SIZE = 48;
 const BADGE = { width: 56, height: 48, radius: 12 };
@@ -94,14 +88,8 @@ const addImage = (instance: maplibregl.Map, id: string, image: ImageData | null)
   if (image && !instance.hasImage(id)) instance.addImage(id, image, { pixelRatio: PIXEL_RATIO });
 };
 
-/**
- * Registra tutte le icone. Il riferimento al ciclista serve dopo: la cadenza
- * della pedalata va aggiornata a ogni punto GPS.
- */
-export function registerIcons(
-  instance: maplibregl.Map,
-  cyclist: { current: CyclistMarker | null },
-): void {
+/** Registra tutte le icone usate dai livelli della mappa. */
+export function registerIcons(instance: maplibregl.Map): void {
   for (const [category, icon] of Object.entries(POI_ICON)) {
     addImage(instance, iconIdFor(category), drawIcon(icon, POI_KIND_COLOR[poiKindOf(category)]));
   }
@@ -111,9 +99,4 @@ export function registerIcons(
   for (const [id, style] of Object.entries(LINE_STYLES)) {
     addImage(instance, lineBadgeIdFor(id), drawLineBadge(id, style));
   }
-  if (instance.hasImage(CYCLIST_ICON_ID)) return;
-  const marker = createCyclistMarker();
-  if (!marker) return;
-  cyclist.current = marker;
-  instance.addImage(CYCLIST_ICON_ID, marker, { pixelRatio: CYCLIST_PIXEL_RATIO });
 }

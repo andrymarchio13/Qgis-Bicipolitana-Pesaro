@@ -17,9 +17,16 @@ import {
   CONNECTOR_RIDE_THRESHOLD_METERS,
   CYCLING_SPEED_KMH,
   DEFAULT_PROFILE_ORDER,
+  LAST_METERS,
+  LEAD_ROUTE_MAX_DETOUR,
+  LAST_METERS_MAX_DETOUR,
   MAX_ROUTE_ALTERNATIVES,
   REROUTE_ATTACH_MAX_EXTRA_SECONDS,
   REROUTE_ATTACH_TOLERANCE_METERS,
+  REROUTE_RIDING_TOLERANCE_METERS,
+  RIDING_BUSY_FACTOR,
+  RIDING_BUSY_METERS,
+  RIDING_BUSY_TURN_BACK_FACTOR,
   ROUTE_ALTERNATIVE_PENALTIES,
   ROUTE_DUPLICATE_THRESHOLD,
   ROUTE_SIMILARITY_THRESHOLD,
@@ -49,11 +56,11 @@ import type {
 import { summarizeSurfaces } from '../surface';
 import { haversine, lineLength } from '../../utils/geo';
 import { findPath, type BusyRoadPolicy, type SearchStep } from './astar';
-import { attachEndpoints, isWalkEdge } from './attach';
+import { attachEndpoints, isWalkEdge, type AttachedGraph } from './attach';
 import { turnBackCost, type Departure } from './departure';
 import { busyRoadLabel, isBusyRoad } from './busy';
 import type { RoutingGraphIndex } from './graph';
-import { buildInstructions, buildSegments } from './instructions';
+import { arrivalText, buildInstructions, buildSegments } from './instructions';
 
 export class RoutingError extends Error {
   readonly code:
@@ -218,6 +225,18 @@ function collectWarnings(steps: RouteStep[]): RouteWarning[] {
         '. Il calcolo le esclude sempre quando esiste un’alternativa: qui, nei ' +
         'dati, non ne esiste nessuna.',
       location: busySteps[0].coordinates[0],
+    });
+  }
+
+  const unbuiltSteps = steps.filter((s) => s.edge.pj === 1);
+  const unbuiltMeters = unbuiltSteps.reduce((sum, s) => sum + s.distanceMeters, 0);
+  if (unbuiltMeters >= BUSY_ROAD_WARNING_METERS) {
+    warnings.push({
+      type: 'data',
+      message:
+        `Per ${Math.round(unbuiltMeters)} m la linea corre sulla strada con le auto: ` +
+        'lì, nei dati, la ciclabile non risulta ancora realizzata.',
+      location: unbuiltSteps[0].coordinates[0],
     });
   }
 
@@ -602,7 +621,7 @@ export function directRoute(
       {
         index: 1,
         type: 'arrive',
-        text: destinationLabel ? `Sei arrivato: ${destinationLabel}` : 'Sei arrivato a destinazione',
+        text: arrivalText(destinationLabel),
         distanceMeters: 0,
         durationSeconds: 0,
         location: destination,
@@ -712,7 +731,8 @@ function pathMeters(steps: SearchStep[]): number {
  *
  * Fra i percorsi pedalati vale la regola di sempre: la Bicipolitana in cima,
  * perche' e' la proposta che il progetto rivendica, e dietro gli altri per
- * tempo stimato.
+ * tempo stimato. Perde il posto solo quando, per restare sulle linee, fa un
+ * giro sproporzionato rispetto alla proposta piu' breve.
  *
  * Il percorso diretto — quello che unisce i due punti senza passare dalla
  * rete, a piedi o pedalando secondo la distanza — non appartiene a quel
@@ -741,8 +761,13 @@ export function orderRoutes(routes: Route[]): Route[] {
 
   // Il rango e' calcolato una volta per percorso: un confronto che risponde
   // "prima" a entrambi gli argomenti non e' un ordinamento.
+  const shortest = Math.min(...pedalati.map((route) => route.distanceMeters));
   const rank = (route: Route): number =>
-    route.profile === 'bicipolitana' && !route.isVariant ? 0 : 1;
+    route.profile === 'bicipolitana' &&
+    !route.isVariant &&
+    route.distanceMeters <= shortest * LEAD_ROUTE_MAX_DETOUR
+      ? 0
+      : 1;
   const ordinati = [...pedalati].sort(
     (a, b) => rank(a) - rank(b) || a.durationSeconds - b.durationSeconds,
   );
@@ -758,6 +783,29 @@ export function orderRoutes(routes: Route[]): Route[] {
     diretti.some((route) => route.durationSeconds < ordinati[0].durationSeconds);
 
   return davanti ? [...diretti, ...ordinati] : [...ordinati, ...diretti];
+}
+
+/** La strada accanto vale solo se fa risparmiare parecchio. */
+const shorterIfWorth = (here: Route, nearby: Route): Route =>
+  here.durationSeconds - nearby.durationSeconds > REROUTE_ATTACH_MAX_EXTRA_SECONDS ? nearby : here;
+
+/**
+ * La ripartenza, sapendo su che strada si e'. Su una strada a traffico intenso
+ * proseguire fino alla prima uscita e' meglio che girarsi in mezzo alle auto.
+ */
+function departureOn(
+  graph: AttachedGraph,
+  departure: Departure | undefined,
+): (Departure & { isBusy: boolean }) | null {
+  if (!departure) return null;
+  const road = graph.origin.attachments[0]?.edge;
+  const isBusy = road !== undefined && isBusyRoad(road);
+  const factor = isBusy ? RIDING_BUSY_TURN_BACK_FACTOR : 1;
+  return {
+    ...departure,
+    turnBackPenaltySeconds: departure.turnBackPenaltySeconds * factor,
+    isBusy,
+  };
 }
 
 export class BicipolitanaRouter {
@@ -805,6 +853,8 @@ export class BicipolitanaRouter {
     }
     const graph = attached.graph;
 
+    const departure = departureOn(graph, request.departure);
+
     const profileIds = request.profiles ?? DEFAULT_PROFILE_ORDER;
     const maxAlternatives = Math.max(1, request.maxAlternatives ?? MAX_ROUTE_ALTERNATIVES);
     const results: Route[] = [];
@@ -840,9 +890,10 @@ export class BicipolitanaRouter {
         penaltyFactor: penalisedEdges.size > 0 ? penaltyFactor : undefined,
         busyRoads,
         busyEscapeMeters,
-        extraCost: request.departure
-          ? turnBackCost(graph.nodes, origin, request.departure)
+        busyAhead: departure?.isBusy
+          ? { radiusMeters: RIDING_BUSY_METERS, factor: RIDING_BUSY_FACTOR }
           : undefined,
+        extraCost: departure ? turnBackCost(graph.nodes, origin, departure) : undefined,
       });
       if (!found || found.steps.length === 0) return null;
       const split = splitWalkLegs(found.steps);
@@ -1072,10 +1123,14 @@ export class BicipolitanaRouter {
       });
 
     const here = from(REROUTE_ATTACH_TOLERANCE_METERS);
-    const nearby = from();
-    if (!here || !nearby) return here ?? nearby;
-    const extraSeconds = here.durationSeconds - nearby.durationSeconds;
-    return extraSeconds > REROUTE_ATTACH_MAX_EXTRA_SECONDS ? nearby : here;
+    const nearby = from(departure ? REROUTE_RIDING_TOLERANCE_METERS : undefined);
+    const best = !here || !nearby ? (here ?? nearby) : shorterIfWorth(here, nearby);
+
+    const straight = haversine(current, destination);
+    const isDetour = !best || best.distanceMeters > straight * LAST_METERS_MAX_DETOUR;
+    if (straight > LAST_METERS || !isDetour) return best;
+    const direct = directRoute(current, destination, destinationLabel);
+    return direct ? { ...direct, resumeProfile: profile } : best;
   }
 
   private rerouteFrom(request: RouteRequest): Route | null {

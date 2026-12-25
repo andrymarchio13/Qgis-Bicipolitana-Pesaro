@@ -59,6 +59,13 @@ function rainLine(hours: HourForecast[]): string | null {
     : 'Asciutto nelle prossime ore';
 }
 
+/** Mentre si pedala basta sapere se piove o quando: il resto si legge aprendo. */
+function shortRainLine(hours: HourForecast[]): string | null {
+  const window = rainWindow(hours);
+  if (window?.rainingNow) return 'Piove';
+  return window?.rainFrom ? `Pioggia alle ${clockTime(window.rainFrom)}` : null;
+}
+
 /** Le colonne delle prossime ore, dette a parole per chi non le vede. */
 function oreParlate(hours: HourForecast[]): string {
   const voci = hours.map(
@@ -107,6 +114,7 @@ export function WeatherBadge({ placement = 'map' }: WeatherBadgeProps): JSX.Elem
   const vento = windNote(weather.windSpeed);
   const bagnato = isWet(weather.code);
   const pioggia = rainLine(report.hours);
+  const lead = placement === 'nav' && !open ? shortRainLine(report.hours) : pioggia;
   // La striscia oraria salta l'ora in corso: quella e' gia' scritta sopra.
   const prossime = report.hours.slice(1, 7);
   const massima = Math.max(RAIN_CHANCE_THRESHOLD, ...prossime.map((h) => h.rainChance ?? 0));
@@ -126,7 +134,7 @@ export function WeatherBadge({ placement = 'map' }: WeatherBadgeProps): JSX.Elem
       >
         <Icon name={look.icon} size={22} />
         <span className="weather__temp">{Math.round(weather.temperature)}°</span>
-        {pioggia ? <span className="weather__lead">{pioggia}</span> : null}
+        {lead ? <span className="weather__lead">{lead}</span> : null}
         {loading ? <span className="weather__dot" aria-label="Aggiornamento in corso" /> : null}
       </button>
 

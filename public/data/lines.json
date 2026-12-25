@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-31T19:57:18+00:00",
+  "generatedAt": "2026-12-25T18:50:58+00:00",
   "note": "Generato da scripts/convert-gpkg.py. I campi officialName e status non esistono nel dataset GIS: vanno compilati solo su fonte ufficiale verificabile.",
   "lines": [
     {
@@ -13,24 +13,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 3833.3,
+      "lengthMeters": 3830.6,
       "lengthKm": 3.83,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.91797,
-            43.913746
+            12.917907,
+            43.913792
           ],
           "end": [
-            12.907739,
-            43.921038
+            12.907744,
+            43.921037
           ]
         }
       ],
       "estimatedMinutes": 15.3,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "2",
@@ -45,24 +47,26 @@
       ],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 6257.8,
-      "lengthKm": 6.26,
+      "lengthMeters": 6304.6,
+      "lengthKm": 6.3,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.907746,
-            43.921036
+            12.907817,
+            43.92109
           ],
           "end": [
-            12.962082,
-            43.880968
+            12.962122,
+            43.881463
           ]
         }
       ],
-      "estimatedMinutes": 25.0,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 25.2,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "3",
@@ -75,24 +79,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 9543.4,
-      "lengthKm": 9.54,
+      "lengthMeters": 7525.5,
+      "lengthKm": 7.53,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.897202,
-            43.921571
+            12.89661,
+            43.921617
           ],
           "end": [
-            12.840301,
-            43.895518
+            12.857288,
+            43.89593
           ]
         }
       ],
-      "estimatedMinutes": 38.2,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 30.1,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "4",
@@ -105,24 +111,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 2576.5,
-      "lengthKm": 2.58,
+      "lengthMeters": 2570.7,
+      "lengthKm": 2.57,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
             12.915068,
-            43.908788
+            43.908716
           ],
           "end": [
-            12.926883,
-            43.891945
+            12.926891,
+            43.891941
           ]
         }
       ],
       "estimatedMinutes": 10.3,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "5",
@@ -137,34 +145,36 @@
       ],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 6209.7,
-      "lengthKm": 6.21,
+      "lengthMeters": 6234.1,
+      "lengthKm": 6.23,
       "segments": 2,
       "contiguous": false,
       "endpoints": [
         {
           "start": [
-            12.907893,
-            43.889644
+            12.931225,
+            43.903562
           ],
           "end": [
-            12.894856,
-            43.893815
+            12.905264,
+            43.882199
           ]
         },
         {
           "start": [
-            12.931256,
-            43.90358
+            12.908438,
+            43.891434
           ],
           "end": [
-            12.905141,
-            43.882071
+            12.892787,
+            43.895693
           ]
         }
       ],
-      "estimatedMinutes": 24.8,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 24.9,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 667
     },
     {
       "id": "6",
@@ -177,24 +187,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 1152.6,
-      "lengthKm": 1.15,
+      "lengthMeters": 1359.0,
+      "lengthKm": 1.36,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.907579,
-            43.905852
+            12.907533,
+            43.905873
           ],
           "end": [
-            12.908657,
-            43.897424
+            12.909743,
+            43.895198
           ]
         }
       ],
-      "estimatedMinutes": 4.6,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 5.4,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "7",
@@ -207,34 +219,36 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 5358.3,
-      "lengthKm": 5.36,
+      "lengthMeters": 5451.9,
+      "lengthKm": 5.45,
       "segments": 2,
       "contiguous": false,
       "endpoints": [
         {
           "start": [
-            12.899393,
-            43.893095
+            12.904491,
+            43.90374
           ],
           "end": [
-            12.873139,
-            43.888143
+            12.908224,
+            43.891379
           ]
         },
         {
           "start": [
-            12.904553,
-            43.903808
+            12.897839,
+            43.895189
           ],
           "end": [
-            12.90826,
-            43.891466
+            12.869686,
+            43.887554
           ]
         }
       ],
-      "estimatedMinutes": 21.4,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 21.8,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 527
     },
     {
       "id": "8",
@@ -247,24 +261,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 1796.4,
-      "lengthKm": 1.8,
+      "lengthMeters": 1819.2,
+      "lengthKm": 1.82,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.907305,
-            43.905923
+            12.906411,
+            43.906415
           ],
           "end": [
-            12.893565,
-            43.895
+            12.892787,
+            43.895693
           ]
         }
       ],
-      "estimatedMinutes": 7.2,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 7.3,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "9",
@@ -277,24 +293,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 2247.2,
-      "lengthKm": 2.25,
+      "lengthMeters": 2275.3,
+      "lengthKm": 2.28,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.904603,
-            43.903796
+            12.904576,
+            43.903803
           ],
           "end": [
-            12.885098,
-            43.895632
+            12.884986,
+            43.895583
           ]
         }
       ],
-      "estimatedMinutes": 9.0,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 9.1,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "10",
@@ -307,24 +325,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 2446.0,
-      "lengthKm": 2.45,
+      "lengthMeters": 2357.2,
+      "lengthKm": 2.36,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.895571,
-            43.909868
+            12.895527,
+            43.90987
           ],
           "end": [
-            12.884975,
-            43.895554
+            12.884986,
+            43.895583
           ]
         }
       ],
-      "estimatedMinutes": 9.8,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 9.4,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 531
     },
     {
       "id": "11",
@@ -337,24 +357,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 2642.6,
-      "lengthKm": 2.64,
+      "lengthMeters": 2603.0,
+      "lengthKm": 2.6,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.906011,
-            43.90641
+            12.906031,
+            43.906407
           ],
           "end": [
-            12.877093,
-            43.910944
+            12.877238,
+            43.910623
           ]
         }
       ],
-      "estimatedMinutes": 10.6,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 10.4,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 0
     },
     {
       "id": "12",
@@ -367,24 +389,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 1531.8,
-      "lengthKm": 1.53,
+      "lengthMeters": 962.2,
+      "lengthKm": 0.96,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.869384,
-            43.910242
+            12.868814,
+            43.910478
           ],
           "end": [
-            12.875999,
-            43.907823
+            12.875927,
+            43.907765
           ]
         }
       ],
-      "estimatedMinutes": 6.1,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 3.8,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": false,
+      "plannedMeters": 0
     },
     {
       "id": "13",
@@ -397,24 +421,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 6157.4,
-      "lengthKm": 6.16,
+      "lengthMeters": 6090.2,
+      "lengthKm": 6.09,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.860561,
-            43.916146
+            12.860623,
+            43.916206
           ],
           "end": [
-            12.919495,
-            43.896851
+            12.919557,
+            43.896855
           ]
         }
       ],
-      "estimatedMinutes": 24.6,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 24.4,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": false,
+      "plannedMeters": 0
     },
     {
       "id": "A",
@@ -427,24 +453,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 6270.9,
-      "lengthKm": 6.27,
+      "lengthMeters": 6244.3,
+      "lengthKm": 6.24,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.860586,
-            43.916123
+            12.860623,
+            43.916206
           ],
           "end": [
-            12.921164,
-            43.897324
+            12.921199,
+            43.897309
           ]
         }
       ],
-      "estimatedMinutes": 25.1,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutes": 25.0,
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 3166
     },
     {
       "id": "B",
@@ -457,24 +485,26 @@
       "colorConflictsWith": [],
       "status": "unknown",
       "statusNote": "il dataset non contiene un campo di stato",
-      "lengthMeters": 3034.8,
-      "lengthKm": 3.03,
+      "lengthMeters": 3019.9,
+      "lengthKm": 3.02,
       "segments": 1,
       "contiguous": true,
       "endpoints": [
         {
           "start": [
-            12.899402,
-            43.890068
+            12.899375,
+            43.890104
           ],
           "end": [
-            12.932461,
-            43.887102
+            12.932551,
+            43.887093
           ]
         }
       ],
       "estimatedMinutes": 12.1,
-      "estimatedMinutesNote": "stima a 15.0 km/h"
+      "estimatedMinutesNote": "stima a 15.0 km/h",
+      "onOfficialMap": true,
+      "plannedMeters": 638
     }
   ]
 }

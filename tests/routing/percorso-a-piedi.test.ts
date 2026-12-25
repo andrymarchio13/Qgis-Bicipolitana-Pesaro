@@ -39,8 +39,8 @@ beforeAll(() => {
 const aPiedi = (routes: Route[]): Route | undefined => routes.find((r) => r.onFoot);
 
 describe('proposta a piedi fra punti fuori rete', () => {
-  const origine = PLACES_FUORI_RETE.borgoSantaMaria;
-  const destinazione = PLACES_FUORI_RETE.caseBruciate;
+  const origine = PLACES_FUORI_RETE.caseBruciate;
+  const destinazione = PLACES.cattabrighe;
 
   it('propone di andare a piedi quando la rete obbliga a un lungo giro', () => {
     const routes = router.route({ origin: origine, destination: destinazione });
@@ -126,8 +126,8 @@ describe('quando la proposta a piedi non serve', () => {
 
   it('non sostituisce il percorso durante il ricalcolo in navigazione', () => {
     const ricalcolo = router.reroute(
-      PLACES_FUORI_RETE.borgoSantaMaria,
       PLACES_FUORI_RETE.caseBruciate,
+      PLACES.cattabrighe,
       'bicipolitana',
       null,
     );
@@ -152,14 +152,14 @@ describe('quando la proposta a piedi non serve', () => {
 
 describe('quando la rete c’e’ ma gira', () => {
   /*
-   * Fra Villa Ceccolini e Case Bruciate ci sono due chilometri e mezzo, e il
-   * percorso ciclabile ne misura dodici: di raccordi fuori rete non ce n’e’
-   * quasi, sono le linee esistenti a fare un altro giro. Anche qui il cammino
-   * diretto e’ la risposta, e deve stare davanti.
+   * Fra Case Bruciate e Cattabrighe ci sono tre chilometri e mezzo, e il
+   * percorso ciclabile ne misura piu’ di dieci: di raccordi fuori rete non ce
+   * n’e’ quasi, sono le strade tranquille a fare un altro giro. Anche qui il
+   * cammino diretto e’ la risposta, e deve stare davanti.
    */
   it('propone il cammino anche senza raccordi fuori rete', () => {
     const routes = router.route({
-      origin: PLACES.villaCeccolini,
+      origin: PLACES.cattabrighe,
       destination: PLACES_FUORI_RETE.caseBruciateNord,
     });
     const piedi = aPiedi(routes);

@@ -10,8 +10,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createCyclistMarker, CYCLIST_SIZE } from '../../src/components/Map/cyclistMarker';
 
+interface FakeCanvas {
+  context: Record<string, ReturnType<typeof vi.fn>>;
+  /** Fotogrammi chiesti e non ancora disegnati. */
+  frames: Map<number, (now: number) => void>;
+  next: (now: number) => void;
+}
+
 /** Canvas finto: registra le chiamate senza disegnare nulla davvero. */
-function installCanvas({ withContext = true }: { withContext?: boolean } = {}): void {
+function installCanvas({ withContext = true, isStill = false } = {}): FakeCanvas {
   const context = {
     clearRect: vi.fn(),
     save: vi.fn(),
@@ -28,16 +35,27 @@ function installCanvas({ withContext = true }: { withContext?: boolean } = {}): 
     ellipse: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
-    createLinearGradient: () => ({ addColorStop: vi.fn() }),
-    getImageData: (_x: number, _y: number, w: number, h: number) => ({
-      data: new Uint8ClampedArray(w * h * 4),
-    }),
   };
 
   vi.stubGlobal('document', {
     createElement: () => ({ width: 0, height: 0, getContext: () => (withContext ? context : null) }),
   });
-  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: isStill }) });
+
+  const frames = new Map<number, (now: number) => void>();
+  let id = 0;
+  vi.stubGlobal('requestAnimationFrame', (callback: (now: number) => void) => {
+    id += 1;
+    frames.set(id, callback);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (frame: number) => frames.delete(frame));
+  const next = (now: number): void => {
+    const pending = [...frames.values()];
+    frames.clear();
+    for (const callback of pending) callback(now);
+  };
+  return { context, frames, next };
 }
 
 afterEach(() => {
@@ -55,65 +73,54 @@ describe('ciclista animato', () => {
     expect(createCyclistMarker()).toBeNull();
   });
 
-  it('disegna il primo fotogramma anche da fermo', () => {
-    installCanvas();
+  it('disegna il ciclista anche da fermo, senza chiedere altri fotogrammi', () => {
+    const { context, frames } = installCanvas();
     const marker = createCyclistMarker();
-    expect(marker).not.toBeNull();
-    // Il primo `render` deve dichiarare l'immagine cambiata, altrimenti la
-    // mappa mostrerebbe una trama vuota.
-    expect(marker?.render()).toBe(true);
-    expect(marker?.data.length).toBe(CYCLIST_SIZE * CYCLIST_SIZE * 4);
+    expect(marker?.element.width).toBe(CYCLIST_SIZE);
+    expect(context.clearRect).toHaveBeenCalledTimes(1);
+    expect(frames.size).toBe(0);
   });
 
-  it('da fermo smette di chiedere fotogrammi, per non consumare batteria', () => {
-    installCanvas();
-    const marker = createCyclistMarker();
-    marker?.render();
-    marker?.setSpeed(0);
-    expect(marker?.render()).toBe(false);
+  it('pedala finché ci si muove', () => {
+    const { context, frames, next } = installCanvas();
+    createCyclistMarker()?.setSpeed(4);
+    next(100);
+    next(200);
+    expect(context.clearRect).toHaveBeenCalledTimes(3);
+    expect(frames.size).toBe(1);
   });
 
-  it('riprende a disegnare quando la bicicletta riparte', () => {
-    installCanvas();
+  it('un punto GPS dopo l’altro non accumula animazioni', () => {
+    const { frames } = installCanvas();
     const marker = createCyclistMarker();
-    marker?.render();
-    marker?.setSpeed(4);
-    expect(marker?.render()).toBe(true);
+    for (const speed of [3, 4, 5]) marker?.setSpeed(speed);
+    expect(frames.size).toBe(1);
   });
 
-  it('considera fermo il ciclista quando il GPS riporta una velocità irrisoria', () => {
-    installCanvas();
-    const marker = createCyclistMarker();
-    marker?.render();
+  it.each([
+    ['da fermo', 0],
     // Il GPS non riporta mai zero esatto: 0,1 m/s è rumore, non pedalata.
-    marker?.setSpeed(0.1);
-    expect(marker?.render()).toBe(false);
+    ['con una velocità irrisoria', 0.1],
+    ['con una velocità sconosciuta', null],
+  ])('%s smette di disegnare, per non consumare batteria', (_name, speed) => {
+    const { frames } = installCanvas();
+    const marker = createCyclistMarker();
+    marker?.setSpeed(4);
+    marker?.setSpeed(speed);
+    expect(frames.size).toBe(0);
   });
 
-  it('tratta una velocità sconosciuta come fermo, senza pedalare a vuoto', () => {
-    installCanvas();
+  it('uscendo dalla guida l’animazione si ferma', () => {
+    const { frames } = installCanvas();
     const marker = createCyclistMarker();
-    marker?.render();
-    marker?.setSpeed(null);
-    expect(marker?.render()).toBe(false);
-  });
-
-  it('chiede alla mappa di ridisegnare finché si pedala', () => {
-    installCanvas();
-    const marker = createCyclistMarker();
-    const triggerRepaint = vi.fn();
-    marker?.onAdd({ triggerRepaint });
-    marker?.setSpeed(5);
-    marker?.render();
-    expect(triggerRepaint).toHaveBeenCalled();
+    marker?.setSpeed(4);
+    marker?.stop();
+    expect(frames.size).toBe(0);
   });
 
   it('resta immobile per chi ha chiesto meno animazioni', () => {
-    installCanvas();
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
-    const marker = createCyclistMarker();
-    marker?.render();
-    marker?.setSpeed(5);
-    expect(marker?.render()).toBe(false);
+    const { frames } = installCanvas({ isStill: true });
+    createCyclistMarker()?.setSpeed(5);
+    expect(frames.size).toBe(0);
   });
 });

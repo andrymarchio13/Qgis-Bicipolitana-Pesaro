@@ -1,6 +1,6 @@
 # Data Audit Report — Bicipolitana Pesaro
 
-Generato automaticamente da `scripts/validate-gis.py` il 2026-08-31T19:57:16+00:00.
+Generato automaticamente da `scripts/validate-gis.py` il 2026-12-25T18:50:34+00:00.
 
 Sorgente: progetto QGIS `Pesaro2026.qgz` e GeoPackage associati (copiati intatti in `data/raw/`).
 
@@ -12,6 +12,7 @@ Sorgente: progetto QGIS `Pesaro2026.qgz` e GeoPackage associati (copiati intatti
 | Layer | File | Feature | Geometria | CRS | Campi popolati / totali |
 |---|---|---|---|---|---|
 | `linee_bicipolitana` | Linee_bicipolitana.gpkg | 18 | MultiLineString (18) | EPSG:3004 | 1 / 1 |
+| `linee_bicipolitana` | Linee_bicipolitana_2026.gpkg | 795 | LineString (795) | EPSG:3004 | 12 / 12 |
 | `servizi_bicipolitana` | servizi_bicipolitana.gpkg | 35 | Point (35) | EPSG:3004 | 30 / 30 |
 | `ostacoli_bicipolitana` | Ostacoli.gpkg | 31 | Point (31) | EPSG:3004 | 12 / 12 |
 | `punti_svago` | Svago.gpkg | 12 | Point (12) | EPSG:3004 | 14 / 14 |
@@ -22,6 +23,7 @@ Sorgente: progetto QGIS `Pesaro2026.qgz` e GeoPackage associati (copiati intatti
 | Layer | BBox WGS84 (lon/lat) | Lunghezza totale |
 |---|---|---|
 | `linee_bicipolitana` | 12.83721, 43.87867 → 12.96063, 43.92358 | 61.06 km |
+| `linee_bicipolitana` | 12.85788, 43.87951 → 12.96080, 43.92361 | 65.06 km |
 | `servizi_bicipolitana` | 12.87209, 43.89037 → 12.94186, 43.91957 | — |
 | `ostacoli_bicipolitana` | 12.88614, 43.89191 → 12.92160, 43.92265 | — |
 | `punti_svago` | 12.87824, 43.88918 → 12.94622, 43.92878 | — |
@@ -32,6 +34,7 @@ Sorgente: progetto QGIS `Pesaro2026.qgz` e GeoPackage associati (copiati intatti
 | Layer | Nulle | Vuote | Non valide | Duplicati esatti |
 |---|---|---|---|---|
 | `linee_bicipolitana` | 0 | 1 | 0 | 0 |
+| `linee_bicipolitana` | 0 | 0 | 0 | 113 |
 | `servizi_bicipolitana` | 0 | 0 | 0 | 0 |
 | `ostacoli_bicipolitana` | 0 | 0 | 0 | 0 |
 | `punti_svago` | 0 | 0 | 0 | 0 |
@@ -197,6 +200,7 @@ Tag rilevanti per la ciclabilità effettivamente presenti nel dataset:
 Avvertenze non bloccanti:
 
 - ⚠️ Layer `linee_bicipolitana`: 0 geometrie nulle e 1 vuote — escluse dalle elaborazioni.
+- ⚠️ Layer `linee_bicipolitana`: 113 geometrie duplicate esatte.
 - ⚠️ Linee prive di colore nella simbologia QGIS: 13
 - ⚠️ Colore #1f78b4 condiviso da linee 2, 5.
 - ⚠️ La rete Bicipolitana ha 14 componenti non connesse a livello di estremi; la connessione effettiva passa dai 31 attraversamenti fra linee, nodalizzati nel grafo di routing.

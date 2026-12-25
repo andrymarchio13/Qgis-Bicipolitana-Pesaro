@@ -4,48 +4,48 @@
    3.83
   ],
   "2": [
-   6.25
+   6.3
   ],
   "3": [
-   9.54
+   7.52
   ],
   "4": [
-   2.58
+   2.57
   ],
   "5": [
-   1.74,
-   4.47
+   4.53,
+   1.69
   ],
   "6": [
-   1.15
+   1.36
   ],
   "7": [
-   2.93,
-   2.42
+   2.4,
+   3.04
   ],
   "8": [
-   1.8
+   1.82
   ],
   "9": [
-   2.25
+   2.27
   ],
   "10": [
-   2.44
+   2.35
   ],
   "11": [
-   2.64
+   2.6
   ],
   "12": [
-   1.53
+   0.96
   ],
   "13": [
-   6.15
+   6.08
   ],
   "A": [
-   6.26
+   6.23
   ],
   "B": [
-   3.03
+   3.01
   ]
  },
  "stations": [
@@ -84,7 +84,7 @@
     {
      "line": "2",
      "part": 0,
-     "km": 1.15,
+     "km": 1.16,
      "terminus": false
     }
    ]
@@ -98,11 +98,37 @@
     {
      "line": "1",
      "part": 0,
-     "km": 0.69,
+     "km": 0.71,
      "terminus": false
     },
     {
      "line": "4",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    }
+   ]
+  },
+  {
+   "id": "falcone",
+   "name": "Piazzale Falcone e Borsellino",
+   "lng": 12.906171,
+   "lat": 43.906407,
+   "stops": [
+    {
+     "line": "1",
+     "part": 0,
+     "km": 1.65,
+     "terminus": false
+    },
+    {
+     "line": "8",
+     "part": 0,
+     "km": 0.0,
+     "terminus": true
+    },
+    {
+     "line": "11",
      "part": 0,
      "km": 0.0,
      "terminus": true
@@ -116,12 +142,6 @@
    "lat": 43.905885,
    "stops": [
     {
-     "line": "1",
-     "part": 0,
-     "km": 1.56,
-     "terminus": false
-    },
-    {
      "line": "6",
      "part": 0,
      "km": 0.0,
@@ -130,47 +150,27 @@
     {
      "line": "8",
      "part": 0,
-     "km": 0.0,
-     "terminus": true
-    }
-   ]
-  },
-  {
-   "id": "falcone",
-   "name": "Piazzale Falcone e Borsellino",
-   "lng": 12.906109,
-   "lat": 43.90638,
-   "stops": [
-    {
-     "line": "1",
-     "part": 0,
-     "km": 1.69,
+     "km": 0.11,
      "terminus": false
-    },
-    {
-     "line": "11",
-     "part": 0,
-     "km": 0.0,
-     "terminus": true
     }
    ]
   },
   {
    "id": "marche",
    "name": "Strada delle Marche",
-   "lng": 12.931816,
-   "lat": 43.903851,
+   "lng": 12.931791,
+   "lat": 43.904013,
    "stops": [
     {
      "line": "2",
      "part": 0,
-     "km": 2.74,
+     "km": 2.72,
      "terminus": false
     },
     {
      "line": "5",
-     "part": 1,
-     "km": 0.05,
+     "part": 0,
+     "km": 0.07,
      "terminus": true
     }
    ]
@@ -184,13 +184,13 @@
     {
      "line": "4",
      "part": 0,
-     "km": 0.63,
+     "km": 0.66,
      "terminus": false
     },
     {
      "line": "5",
-     "part": 1,
-     "km": 1.36,
+     "part": 0,
+     "km": 1.38,
      "terminus": false
     }
    ]
@@ -203,21 +203,67 @@
    "stops": [
     {
      "line": "5",
-     "part": 1,
-     "km": 2.55,
+     "part": 0,
+     "km": 2.59,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 5.42,
+     "km": 5.35,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 5.39,
+     "km": 5.36,
      "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "giolitti",
+   "name": "Via Giolitti",
+   "lng": 12.909026,
+   "lat": 43.896104,
+   "stops": [
+    {
+     "line": "6",
+     "part": 0,
+     "km": 1.24,
+     "terminus": false
+    },
+    {
+     "line": "13",
+     "part": 0,
+     "km": 5.21,
+     "terminus": false
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 5.22,
+     "terminus": false
+    }
+   ]
+  },
+  {
+   "id": "dandolo",
+   "name": "Via Pantano",
+   "lng": 12.909824,
+   "lat": 43.895168,
+   "stops": [
+    {
+     "line": "5",
+     "part": 0,
+     "km": 2.71,
+     "terminus": false
+    },
+    {
+     "line": "6",
+     "part": 0,
+     "km": 1.36,
+     "terminus": true
     }
    ]
   },
@@ -229,14 +275,20 @@
    "stops": [
     {
      "line": "5",
-     "part": 1,
-     "km": 3.15,
+     "part": 0,
+     "km": 3.24,
      "terminus": false
     },
     {
-     "line": "7",
+     "line": "5",
      "part": 1,
-     "km": 2.42,
+     "km": 0.01,
+     "terminus": true
+    },
+    {
+     "line": "7",
+     "part": 0,
+     "km": 2.4,
      "terminus": true
     }
    ]
@@ -244,40 +296,20 @@
   {
    "id": "goito",
    "name": "Via Goito",
-   "lng": 12.899389,
-   "lat": 43.893098,
+   "lng": 12.897868,
+   "lat": 43.895168,
    "stops": [
     {
      "line": "7",
      "part": 0,
-     "km": 0.0,
-     "terminus": true
+     "km": 1.34,
+     "terminus": false
     },
     {
      "line": "7",
      "part": 1,
-     "km": 1.66,
-     "terminus": false
-    }
-   ]
-  },
-  {
-   "id": "volontari",
-   "name": "Via Volontari del Sangue",
-   "lng": 12.898604,
-   "lat": 43.892036,
-   "stops": [
-    {
-     "line": "5",
-     "part": 0,
-     "km": 1.22,
-     "terminus": false
-    },
-    {
-     "line": "7",
-     "part": 0,
-     "km": 0.14,
-     "terminus": false
+     "km": 0.0,
+     "terminus": true
     }
    ]
   },
@@ -289,14 +321,14 @@
    "stops": [
     {
      "line": "5",
-     "part": 0,
-     "km": 1.72,
-     "terminus": true
+     "part": 1,
+     "km": 1.41,
+     "terminus": false
     },
     {
      "line": "7",
-     "part": 0,
-     "km": 0.49,
+     "part": 1,
+     "km": 0.33,
      "terminus": false
     }
    ]
@@ -309,14 +341,14 @@
    "stops": [
     {
      "line": "5",
-     "part": 1,
-     "km": 3.73,
+     "part": 0,
+     "km": 3.82,
      "terminus": false
     },
     {
      "line": "B",
      "part": 0,
-     "km": 1.01,
+     "km": 0.92,
      "terminus": false
     }
    ]
@@ -329,14 +361,14 @@
    "stops": [
     {
      "line": "7",
-     "part": 1,
+     "part": 0,
      "km": 0.0,
      "terminus": true
     },
     {
      "line": "8",
      "part": 0,
-     "km": 0.32,
+     "km": 0.43,
      "terminus": false
     },
     {
@@ -354,15 +386,9 @@
    "lat": 43.901224,
    "stops": [
     {
-     "line": "7",
-     "part": 1,
-     "km": 0.45,
-     "terminus": false
-    },
-    {
      "line": "8",
      "part": 0,
-     "km": 0.78,
+     "km": 0.9,
      "terminus": false
     },
     {
@@ -381,20 +407,20 @@
    "stops": [
     {
      "line": "7",
-     "part": 1,
-     "km": 0.79,
+     "part": 0,
+     "km": 0.73,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 4.34,
+     "km": 4.26,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 4.32,
+     "km": 4.27,
      "terminus": false
     }
    ]
@@ -408,19 +434,19 @@
     {
      "line": "8",
      "part": 0,
-     "km": 1.06,
+     "km": 1.18,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 4.27,
+     "km": 4.19,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 4.25,
+     "km": 4.21,
      "terminus": false
     }
    ]
@@ -428,19 +454,19 @@
   {
    "id": "arezzo",
    "name": "Via Guido d’Arezzo",
-   "lng": 12.893567,
-   "lat": 43.89497,
+   "lng": 12.892782,
+   "lat": 43.89569,
    "stops": [
     {
-     "line": "7",
-     "part": 0,
-     "km": 0.68,
-     "terminus": false
+     "line": "5",
+     "part": 1,
+     "km": 1.69,
+     "terminus": true
     },
     {
      "line": "8",
      "part": 0,
-     "km": 1.8,
+     "km": 1.82,
      "terminus": true
     }
    ]
@@ -448,25 +474,25 @@
   {
    "id": "respighi",
    "name": "Via Respighi",
-   "lng": 12.894103,
-   "lat": 43.902115,
+   "lng": 12.893754,
+   "lat": 43.902052,
    "stops": [
     {
      "line": "9",
      "part": 0,
-     "km": 1.16,
+     "km": 1.2,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 3.85,
+     "km": 3.74,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 3.82,
+     "km": 3.76,
      "terminus": false
     }
    ]
@@ -480,25 +506,25 @@
     {
      "line": "3",
      "part": 0,
-     "km": 2.97,
+     "km": 3.05,
      "terminus": false
     },
     {
      "line": "10",
      "part": 0,
-     "km": 1.0,
+     "km": 0.92,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 3.52,
+     "km": 3.38,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 3.51,
+     "km": 3.39,
      "terminus": false
     }
    ]
@@ -506,25 +532,25 @@
   {
    "id": "ascoli",
    "name": "Largo Ascoli Piceno",
-   "lng": 12.889677,
-   "lat": 43.905453,
+   "lng": 12.889839,
+   "lat": 43.905381,
    "stops": [
     {
      "line": "10",
      "part": 0,
-     "km": 0.72,
+     "km": 0.68,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 3.26,
+     "km": 3.17,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 3.25,
+     "km": 3.17,
      "terminus": false
     }
    ]
@@ -544,7 +570,7 @@
     {
      "line": "11",
      "part": 0,
-     "km": 1.03,
+     "km": 1.04,
      "terminus": false
     }
    ]
@@ -558,7 +584,7 @@
     {
      "line": "3",
      "part": 0,
-     "km": 2.31,
+     "km": 2.38,
      "terminus": false
     },
     {
@@ -578,19 +604,19 @@
     {
      "line": "3",
      "part": 0,
-     "km": 4.63,
+     "km": 4.71,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 2.21,
+     "km": 2.11,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 2.2,
+     "km": 2.11,
      "terminus": false
     }
    ]
@@ -604,19 +630,19 @@
     {
      "line": "12",
      "part": 0,
-     "km": 1.35,
+     "km": 0.79,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 1.95,
+     "km": 1.84,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 1.93,
+     "km": 1.84,
      "terminus": false
     }
    ]
@@ -624,19 +650,19 @@
   {
    "id": "cardinali",
    "name": "Pista Cardinali",
-   "lng": 12.876001,
-   "lat": 43.90782,
+   "lng": 12.875926,
+   "lat": 43.907766,
    "stops": [
     {
      "line": "3",
      "part": 0,
-     "km": 4.86,
+     "km": 4.95,
      "terminus": false
     },
     {
      "line": "12",
      "part": 0,
-     "km": 1.53,
+     "km": 0.96,
      "terminus": true
     }
    ]
@@ -650,45 +676,45 @@
     {
      "line": "12",
      "part": 0,
-     "km": 0.93,
+     "km": 0.37,
      "terminus": false
     },
     {
      "line": "13",
      "part": 0,
-     "km": 1.45,
+     "km": 1.34,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 1.43,
+     "km": 1.34,
      "terminus": false
     }
    ]
   },
   {
-   "id": "chienti",
-   "name": "Via Chienti",
-   "lng": 12.866962,
-   "lat": 43.911473,
+   "id": "liri",
+   "name": "Via Liri",
+   "lng": 12.86882,
+   "lat": 43.910492,
    "stops": [
     {
      "line": "12",
      "part": 0,
-     "km": 0.24,
-     "terminus": false
+     "km": 0.0,
+     "terminus": true
     },
     {
      "line": "13",
      "part": 0,
-     "km": 0.76,
+     "km": 0.97,
      "terminus": false
     },
     {
      "line": "A",
      "part": 0,
-     "km": 0.76,
+     "km": 0.97,
      "terminus": false
     }
    ]
@@ -696,19 +722,19 @@
   {
    "id": "paganini",
    "name": "Via Paganini",
-   "lng": 12.88504,
-   "lat": 43.895609,
+   "lng": 12.88499,
+   "lat": 43.895582,
    "stops": [
     {
      "line": "9",
      "part": 0,
-     "km": 2.25,
+     "km": 2.27,
      "terminus": true
     },
     {
      "line": "10",
      "part": 0,
-     "km": 2.44,
+     "km": 2.35,
      "terminus": true
     }
    ]
@@ -716,8 +742,8 @@
   {
    "id": "mancini",
    "name": "Strada Fornace Mancini",
-   "lng": 12.860579,
-   "lat": 43.916134,
+   "lng": 12.860629,
+   "lat": 43.916206,
    "stops": [
     {
      "line": "13",
@@ -736,13 +762,13 @@
   {
    "id": "sejore",
    "name": "Lungomare Fosso Sejore",
-   "lng": 12.962086,
-   "lat": 43.880969,
+   "lng": 12.962123,
+   "lat": 43.881463,
    "stops": [
     {
      "line": "2",
      "part": 0,
-     "km": 6.25,
+     "km": 6.3,
      "terminus": true
     }
    ]
@@ -750,8 +776,8 @@
   {
    "id": "parigi",
    "name": "Viale Parigi",
-   "lng": 12.897207,
-   "lat": 43.921569,
+   "lng": 12.896609,
+   "lat": 43.921614,
    "stops": [
     {
      "line": "3",
@@ -762,15 +788,15 @@
    ]
   },
   {
-   "id": "fornace",
-   "name": "Strada della Fornace Vecchia",
-   "lng": 12.840296,
-   "lat": 43.895519,
+   "id": "pioppi",
+   "name": "Strada dei Pioppi",
+   "lng": 12.857288,
+   "lat": 43.895933,
    "stops": [
     {
      "line": "3",
      "part": 0,
-     "km": 9.54,
+     "km": 7.52,
      "terminus": true
     }
    ]
@@ -784,7 +810,7 @@
     {
      "line": "4",
      "part": 0,
-     "km": 2.58,
+     "km": 2.57,
      "terminus": true
     }
    ]
@@ -792,41 +818,27 @@
   {
    "id": "castagni-sud",
    "name": "Strada Pantano Castagni sud",
-   "lng": 12.905136,
-   "lat": 43.882075,
+   "lng": 12.905261,
+   "lat": 43.882201,
    "stops": [
     {
      "line": "5",
-     "part": 1,
-     "km": 4.47,
-     "terminus": true
-    }
-   ]
-  },
-  {
-   "id": "dandolo",
-   "name": "Via Pantano",
-   "lng": 12.908652,
-   "lat": 43.897426,
-   "stops": [
-    {
-     "line": "6",
      "part": 0,
-     "km": 1.15,
+     "km": 4.53,
      "terminus": true
     }
    ]
   },
   {
-   "id": "parlotti",
-   "name": "Via Parlotti",
-   "lng": 12.873134,
-   "lat": 43.88814,
+   "id": "canonici",
+   "name": "Via dei Canonici",
+   "lng": 12.86968,
+   "lat": 43.887555,
    "stops": [
     {
      "line": "7",
-     "part": 0,
-     "km": 2.93,
+     "part": 1,
+     "km": 3.04,
      "terminus": true
     }
    ]
@@ -834,7 +846,7 @@
   {
    "id": "montenevoso",
    "name": "Via Montenevoso",
-   "lng": 12.895574,
+   "lng": 12.895524,
    "lat": 43.909871,
    "stops": [
     {
@@ -848,27 +860,13 @@
   {
    "id": "fabbrecce",
    "name": "Via Santa Maria Fabbrecce",
-   "lng": 12.877098,
-   "lat": 43.910942,
+   "lng": 12.877235,
+   "lat": 43.910627,
    "stops": [
     {
      "line": "11",
      "part": 0,
-     "km": 2.64,
-     "terminus": true
-    }
-   ]
-  },
-  {
-   "id": "liri",
-   "name": "Via Liri",
-   "lng": 12.869381,
-   "lat": 43.91024,
-   "stops": [
-    {
-     "line": "12",
-     "part": 0,
-     "km": 0.0,
+     "km": 2.6,
      "terminus": true
     }
    ]
@@ -882,8 +880,14 @@
     {
      "line": "13",
      "part": 0,
-     "km": 6.15,
+     "km": 6.08,
      "terminus": true
+    },
+    {
+     "line": "A",
+     "part": 0,
+     "km": 6.09,
+     "terminus": false
     }
    ]
   },
@@ -896,7 +900,7 @@
     {
      "line": "A",
      "part": 0,
-     "km": 6.26,
+     "km": 6.23,
      "terminus": true
     }
    ]
@@ -918,13 +922,13 @@
   {
    "id": "lombroso",
    "name": "Via Lombroso",
-   "lng": 12.932464,
-   "lat": 43.887105,
+   "lng": 12.932551,
+   "lat": 43.887096,
    "stops": [
     {
      "line": "B",
      "part": 0,
-     "km": 3.03,
+     "km": 3.01,
      "terminus": true
     }
    ]

@@ -3,7 +3,7 @@
 FASE 3 - Costruzione del grafo di routing ciclabile.
 
 Unisce in un unico grafo planarizzato:
-  - le linee della Bicipolitana (data/raw/Linee_bicipolitana.gpkg)
+  - le linee della Bicipolitana (data/tracciati/Linee_bicipolitana_2026.gpkg)
   - la rete stradale OSM di Pesaro (data/raw/Strade_Pesaro.gpkg)
 
 Procedimento:
@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import geopandas as gpd
-from shapely.geometry import LineString, MultiLineString, Point
+from shapely.geometry import LineString, MultiPoint, Point
 from shapely.ops import nearest_points, substring
 from shapely.strtree import STRtree
 from pyproj import Transformer
@@ -69,11 +69,15 @@ COORD_PRECISION_WEB = 5        # decimali nelle coordinate esportate (~1.1 m)
 # quindi una tolleranza minima, sufficiente solo per gli artefatti di
 # arrotondamento introdotti dalla riproiezione e dalla semplificazione.
 #
-# La Bicipolitana e' stata invece digitalizzata a parte su CTR/ortofoto e non
-# condivide i nodi con OSM: per agganciarla alla rete serve la tolleranza
-# topologica dichiarata in gis_config.
+# La Bicipolitana ridisegnata corre sugli stessi vertici OSM delle strade, ma
+# una parte delle ciclabili e' piu' recente dell'estratto stradale: dove una
+# nuova traversa si innesta, la strada vecchia puo' passare a qualche decimetro.
 NEAR_MISS_TOLERANCE_ROAD_ROAD_M = 0.5
-NEAR_MISS_TOLERANCE_BICIPOLITANA_M = TOPOLOGY_SNAP_TOLERANCE_METERS
+NEAR_MISS_TOLERANCE_BICIPOLITANA_M = 1.0
+
+# Due tracciati che si incrociano sulla carta si incontrano davvero solo dove
+# OSM ha un vertice in comune: altrimenti uno passa sopra o sotto l'altro.
+SHARED_VERTEX_TOLERANCE_M = 0.05
 
 # Gli archi non raggiungibili dalla componente principale vengono esclusi dal
 # grafo esportato: agganciare origine o destinazione a un nodo isolato
@@ -181,6 +185,24 @@ def clean(v) -> str | None:
     return s or None
 
 
+TRACK_BUILT = "esistente"
+# Dove la ciclabile non risulta ancora fatta, su queste strade si sta con le auto.
+OPEN_ROAD_CLASSES = {"primary", "secondary", "tertiary"}
+
+
+def line_tags(row) -> dict:
+    """Attributi della strada su cui corre la linea.
+
+    `senso` e' gia' il verso ammesso in bicicletta rispetto al disegno: 1 nel
+    verso della geometria, -1 nel verso opposto, 0 nei due sensi.
+    """
+    tags = {k: clean(row[k]) for k in ("name", "surface", "lit")}
+    tags["oneway"] = {1: "yes", -1: "-1"}.get(int(row["senso"]))
+    if row["stato"] != TRACK_BUILT and row["highway"] in OPEN_ROAD_CLASSES:
+        tags["unbuilt"] = row["highway"]
+    return {k: v for k, v in tags.items() if v is not None}
+
+
 # --------------------------------------------------------------------------
 # 1. Caricamento e normalizzazione delle sorgenti
 # --------------------------------------------------------------------------
@@ -189,8 +211,10 @@ def load_inputs():
     items: list[dict] = []
 
     # --- Bicipolitana
-    path, layer = SOURCES["linee"]
+    path, layer = SOURCES["tracciati"]
     bici = gpd.read_file(path, layer=layer).to_crs(CRS_METRIC)
+    # Niente semplificazione prima del taglio: linee e strade condividono i
+    # vertici OSM, ed e' il vertice in comune a dire che un incrocio esiste.
     skipped_bici = []
     for idx, row in bici.iterrows():
         line_id = clean(row["Nome_Linea"])
@@ -206,11 +230,11 @@ def load_inputs():
                  else [g for g in geom.geoms if not g.is_empty])
         for p in parts:
             items.append({
-                "geom": p.simplify(SIMPLIFY_TOLERANCE_METERS),
+                "geom": p,
                 "kind": "bicipolitana",
                 "lineId": line_id,
                 "sourceFeature": int(idx),
-                "tags": {},
+                "tags": line_tags(row),
             })
 
     # --- Strade OSM
@@ -219,7 +243,7 @@ def load_inputs():
     keep = ["highway", "name", "ref", "bicycle", "cycleway", "cycleway:both",
             "cycleway:left", "cycleway:right", "surface", "smoothness",
             "maxspeed", "oneway", "oneway:bicycle", "access", "segregated",
-            "lit", "foot", "osm_id", "tracktype", "width"]
+            "lit", "foot", "osm_id", "junction", "tracktype", "width"]
     keep = [c for c in keep if c in roads.columns]
     skipped_roads = []
     for idx, row in roads.iterrows():
@@ -243,7 +267,7 @@ def load_inputs():
                                   "reason": f"access={tags.get('access')}"})
             continue
         items.append({
-            "geom": geom.simplify(SIMPLIFY_TOLERANCE_METERS),
+            "geom": geom,
             "kind": "road",
             "lineId": None,
             "sourceFeature": int(idx),
@@ -263,6 +287,18 @@ def pair_tolerance(kind_a: str, kind_b: str) -> float:
     return NEAR_MISS_TOLERANCE_ROAD_ROAD_M
 
 
+def is_junction(p: Point, i: int, j: int, items: list[dict], vertices: list) -> bool:
+    """True se nel punto i due archi si incontrano, invece di scavalcarsi.
+
+    Alle linee basta il proprio vertice: le ciclabili piu' recenti
+    dell'estratto stradale si innestano su strade che quel vertice non l'hanno.
+    """
+    has = [vertices[n].distance(p) <= SHARED_VERTEX_TOLERANCE_M for n in (i, j)]
+    if all(has):
+        return True
+    return any(on and items[n]["kind"] == "bicipolitana" for n, on in zip((i, j), has))
+
+
 def collect_split_points(items: list[dict], tol: float):
     geoms = [it["geom"] for it in items]
     tree = STRtree(geoms)
@@ -270,6 +306,8 @@ def collect_split_points(items: list[dict], tol: float):
     splits: list[set[float]] = [set() for _ in items]  # distanze lungo l'arco
     near_miss: list[dict] = []
     crossings = 0
+    grade_separated = 0
+    vertices = [MultiPoint([c[:2] for c in g.coords]) for g in geoms]
     seen_pairs: set[tuple[int, int]] = set()
 
     for i, g in enumerate(geoms):
@@ -305,10 +343,12 @@ def collect_split_points(items: list[dict], tol: float):
                         elif p.geom_type == "LineString" and not p.is_empty:
                             c = list(p.coords)
                             pts.extend([Point(c[0]), Point(c[-1])])
-                for p in pts:
+                met = [p for p in pts if is_junction(p, i, j, items, vertices)]
+                for p in met:
                     splits[i].add(g.project(p))
                     splits[j].add(h.project(p))
-                crossings += len(pts)
+                crossings += len(met)
+                grade_separated += len(pts) - len(met)
                 continue
 
             d = g.distance(h)
@@ -326,7 +366,7 @@ def collect_split_points(items: list[dict], tol: float):
                     "point_wgs84": to_wgs(pi.x, pi.y),
                 })
 
-    return splits, near_miss, crossings
+    return splits, near_miss, crossings, grade_separated
 
 
 # --------------------------------------------------------------------------
@@ -357,6 +397,9 @@ def split_edges(items: list[dict], splits: list[set[float]], nodes: NodeIndex):
     edges: list[dict] = []
     # posizione (edge sorgente, distanza) -> nodo, per ricollegare i near miss
     anchor: dict[tuple[int, float], int] = {}
+    # Capi dei pezzi troppo corti per fare un arco: sono lo stesso punto, e
+    # vanno fusi. Scartare il pezzo e basta spezzerebbe la strada in due.
+    stubs: list[tuple[int, int]] = []
 
     for i, it in enumerate(items):
         g: LineString = it["geom"]
@@ -364,6 +407,8 @@ def split_edges(items: list[dict], splits: list[set[float]], nodes: NodeIndex):
         cuts = sorted({0.0, total} | {d for d in splits[i] if 0.0 < d < total})
         for a, b in zip(cuts, cuts[1:]):
             if b - a < MIN_EDGE_LENGTH_M:
+                start, end = g.interpolate(a), g.interpolate(b)
+                stubs.append((nodes.get(start.x, start.y), nodes.get(end.x, end.y)))
                 continue
             piece = substring(g, a, b)
             if piece.is_empty or piece.length < MIN_EDGE_LENGTH_M:
@@ -386,7 +431,7 @@ def split_edges(items: list[dict], splits: list[set[float]], nodes: NodeIndex):
             p = g.interpolate(d)
             anchor[(i, round(d, 3))] = nodes.get(p.x, p.y)
 
-    return edges, anchor
+    return edges, anchor, [(a, b) for a, b in stubs if a != b]
 
 
 def add_connectors(near_miss, anchor, nodes, edges):
@@ -493,11 +538,17 @@ def load_obstacles():
     return out
 
 
+ROUNDABOUT = {"roundabout", "circular"}
+
+
 def bike_oneway(tags: dict) -> bool:
     """True se l'arco e' percorribile in bici in una sola direzione."""
     if tags.get("oneway:bicycle") == "no":
         return False
     if tags.get("oneway:bicycle") == "yes":
+        return True
+    # In rotatoria si gira in un verso solo anche quando OSM non lo ripete.
+    if tags.get("junction") in ROUNDABOUT and tags.get("oneway") != "no":
         return True
     return tags.get("oneway") in ("yes", "1", "-1", "true")
 
@@ -516,7 +567,7 @@ def has_cycle_lane(tags: dict) -> bool:
 
 def safety_score(kind: str, tags: dict, obstacle_count: int) -> float:
     if kind == "bicipolitana":
-        s = SAFETY_BICIPOLITANA
+        s = SAFETY_BASE[tags["unbuilt"]] if tags.get("unbuilt") else SAFETY_BICIPOLITANA
     elif kind == "connector":
         s = 0.5
     else:
@@ -615,17 +666,17 @@ def main() -> int:
           f"strade {len(items) - n_bici}) — esclusi {len(skipped_roads)} archi stradali")
 
     print("2/7 intersezioni e near miss...")
-    splits, near_miss, crossings = collect_split_points(items, tol)
-    print(f"    punti di intersezione: {crossings} — near miss: {len(near_miss)}")
+    splits, near_miss, crossings, grade_separated = collect_split_points(items, tol)
+    print(f"    punti di intersezione: {crossings} — sovrappassi: {grade_separated} — near miss: {len(near_miss)}")
 
     print("3/7 taglio archi e nodalizzazione...")
     nodes = NodeIndex(NODE_PRECISION_CM)
-    edges, anchor = split_edges(items, splits, nodes)
+    edges, anchor, stubs = split_edges(items, splits, nodes)
     print(f"    archi elementari: {len(edges)} — nodi: {len(nodes.coords)}")
 
     print("4/7 archi connettori...")
     n_conn, merges = add_connectors(near_miss, anchor, nodes, edges)
-    merged_nodes = merge_nodes(nodes, edges, merges)
+    merged_nodes = merge_nodes(nodes, edges, merges + stubs)
     print(f"    connettori aggiunti: {n_conn} — nodi coincidenti fusi: {merged_nodes}")
 
     print("5/7 ostacoli...")
@@ -695,7 +746,8 @@ def main() -> int:
             "t": round(seconds, 1),
             "k": {"bicipolitana": 0, "road": 1, "connector": 2}[e["kind"]],
             "s": safety,
-            "g": [to_wgs(x, y) for x, y, *_ in e["geom"].coords],
+            "g": [to_wgs(x, y) for x, y, *_ in
+                  e["geom"].simplify(SIMPLIFY_TOLERANCE_METERS).coords],
         }
         if e["lineId"]:
             rec["l"] = e["lineId"]
@@ -711,6 +763,8 @@ def main() -> int:
         # esiste un'alternativa, e quando non esiste lo dichiara all'utente.
         if is_busy_road(e["kind"], tags):
             rec["bs"] = 1
+        if tags.get("unbuilt"):
+            rec["pj"] = 1
         if tags.get("surface"):
             rec["sf"] = tags["surface"]
         # Illuminazione pubblica: serve a dire quanta strada si fara' al buio
@@ -819,6 +873,7 @@ def main() -> int:
             "connectorEdges": n_conn,
             "mergedCoincidentNodes": merged_nodes,
             "intersectionPoints": crossings,
+            "gradeSeparatedCrossings": grade_separated,
             "nearMissPairs": len(near_miss),
             "totalLengthKm": round(sum(e["geom"].length for e in edges) / 1000, 2),
             "bicipolitanaLengthKm": round(bici_len / 1000, 2),

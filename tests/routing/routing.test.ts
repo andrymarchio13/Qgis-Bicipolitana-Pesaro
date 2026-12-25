@@ -6,8 +6,9 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { ROUTING_PROFILES, WALK_SNAP_MAX_DISTANCE_METERS } from '../../src/config';
+import { CYCLING_SPEED_KMH, ROUTING_PROFILES, WALK_SNAP_MAX_DISTANCE_METERS } from '../../src/config';
 import { WALK_LEG_MIN_METERS } from '../../src/config';
+import { findPath } from '../../src/services/routing/astar';
 import { RoutingGraphIndex } from '../../src/services/routing/graph';
 import { BicipolitanaRouter, RoutingError } from '../../src/services/routing/router';
 import type { Line, Route } from '../../src/types';
@@ -252,28 +253,19 @@ describe('profili di calcolo', () => {
   });
 
   it('il profilo sicuro sceglie archi con punteggio di sicurezza più alto', () => {
-    const safetyOf = (route: Route): number => {
-      // media pesata sulla lunghezza del punteggio degli archi percorsi
-      let total = 0;
-      let weighted = 0;
-      for (const segment of route.segments) {
-        const s = segment.kind === 'bicipolitana' ? 1 : 0.5;
-        weighted += s * segment.distanceMeters;
-        total += segment.distanceMeters;
-      }
-      return total > 0 ? weighted / total : 0;
+    /** Media, pesata sui metri, del punteggio degli archi percorsi. */
+    const safetyOf = (profile: 'safe' | 'fast'): number => {
+      const from = index.nearestNode(PLACES.parcheggioSanDecenzio, WALK_SNAP_MAX_DISTANCE_METERS)!;
+      const to = index.nearestNode(PLACES.viaSolferino, WALK_SNAP_MAX_DISTANCE_METERS)!;
+      const steps =
+        findPath(index, from.nodeId, to.nodeId, {
+          profile: ROUTING_PROFILES[profile],
+          cyclingSpeedKmh: CYCLING_SPEED_KMH,
+        })?.steps ?? [];
+      const meters = steps.reduce((sum, { edge }) => sum + edge.d, 0);
+      return steps.reduce((sum, { edge }) => sum + edge.s * edge.d, 0) / meters;
     };
-    const [safe] = router.route({
-      origin: PLACES.parcheggioSanDecenzio,
-      destination: PLACES.viaSolferino,
-      profiles: ['safe'],
-    });
-    const [fast] = router.route({
-      origin: PLACES.parcheggioSanDecenzio,
-      destination: PLACES.viaSolferino,
-      profiles: ['fast'],
-    });
-    expect(safetyOf(safe)).toBeGreaterThanOrEqual(safetyOf(fast) - 0.01);
+    expect(safetyOf('safe')).toBeGreaterThanOrEqual(safetyOf('fast') - 0.01);
   });
 
   it('tutti i profili dichiarati sono utilizzabili', () => {
@@ -332,12 +324,12 @@ describe('tratti a piedi fuori dalla rete', () => {
 
   it('cammina fino alla rete più vicina, non fino al primo incrocio', () => {
     /*
-     * Caso reale segnalato: partenza a ovest di Pesaro, verso Case Bruciate.
-     * La rete e' a circa un chilometro, ma il nodo del grafo e' molto piu'
+     * Caso reale segnalato: partenza a ovest di Pesaro, fuori rete.
+     * La strada piu' vicina e' a seicento metri, ma il nodo del grafo e' molto piu'
      * lontano: prima della correzione il percorso faceva camminare fino a
      * quello, e con il ricalcolo pedonale il tratto diventava chilometrico.
      */
-    const partenza = PLACES_FUORI_RETE.caseBruciate;
+    const partenza: [number, number] = [12.834, 43.877];
     const [route] = router.route({
       origin: partenza,
       destination: PLACES.viaSolferino,

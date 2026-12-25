@@ -3,7 +3,6 @@ import type maplibregl from 'maplibre-gl';
 
 import { MAP_LABEL_FONT } from '../../config';
 import type { LinePattern } from '../../config/lineStyle';
-import { CYCLIST_ICON_ID } from './cyclistMarker';
 
 export const SOURCE = {
   lines: 'bicipolitana-lines',
@@ -399,39 +398,18 @@ function addPositionLayers(instance: maplibregl.Map): void {
   });
 
   /*
-   * Posizione utente. Due rappresentazioni sulla stessa sorgente: il
-   * pallino sulla mappa normale, dove non c'e' una marcia in corso, e il
-   * ciclista animato in navigazione. Il filtro sceglie quale disegnare,
-   * cosi' non se ne vedono mai due sovrapposti.
+   * Posizione utente sulla mappa normale, dove non c'e' una marcia in corso.
+   * In navigazione la sorgente e' vuota e c'e' il ciclista (`useCyclist`).
    */
   instance.addLayer({
     id: 'user-dot',
     type: 'circle',
     source: SOURCE.user,
-    filter: ['all', ['==', ['get', 'kind'], 'position'], ['!=', ['get', 'rider'], true]],
     paint: {
       'circle-color': '#2447a8',
       'circle-radius': 8,
       'circle-stroke-width': 3,
       'circle-stroke-color': '#ffffff',
-    },
-  });
-
-  instance.addLayer({
-    id: 'user-cyclist',
-    type: 'symbol',
-    source: SOURCE.user,
-    filter: ['all', ['==', ['get', 'kind'], 'position'], ['==', ['get', 'rider'], true]],
-    layout: {
-      'icon-image': CYCLIST_ICON_ID,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.7, 16, 1, 19, 1.15],
-      'icon-rotate': ['get', 'course'],
-      // Gira con la mappa, altrimenti indicherebbe una direzione sbagliata,
-      // ma non si corica con essa: schiacciata non si leggerebbe piu'.
-      'icon-rotation-alignment': 'map',
-      'icon-pitch-alignment': 'viewport',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
     },
   });
 }

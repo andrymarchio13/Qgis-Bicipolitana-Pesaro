@@ -37,6 +37,8 @@ export function lineaDiProva(id: string, opzioni: OpzioniLinea = {}): Line {
     statusNote: 'Stato non dichiarato dal dataset di prova.',
     lengthMeters: lunghezzaMetri,
     lengthKm: Number((lunghezzaMetri / 1000).toFixed(2)),
+    onOfficialMap: true,
+    plannedMeters: 0,
     segments: opzioni.segmenti ?? 1,
     contiguous: opzioni.contigua ?? true,
     endpoints: opzioni.estremi ?? [{ start: [12.9, 43.9], end: [12.91, 43.9] }],

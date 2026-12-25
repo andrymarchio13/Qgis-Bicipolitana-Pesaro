@@ -208,11 +208,11 @@ describe('annunci della navigazione', () => {
     expect(announcementFor(input({ route: null }))).toBeNull();
   });
 
-  it('legge il testo dell’arrivo così com’è, senza anteporvi «Ora»', () => {
+  it('negli ultimi metri dice che si sta per arrivare, non che si è arrivati', () => {
     const annuncio = announcementFor(
-      input({ distanceToManeuver: 10, instruction: istruzione({ type: 'arrive', text: 'Sei arrivato: Baia Flaminia' }) }),
+      input({ distanceToManeuver: 10, instruction: istruzione({ type: 'arrive', text: 'Arrivo: Baia Flaminia' }) }),
     );
-    expect(annuncio?.text).toBe('Sei arrivato: Baia Flaminia.');
+    expect(annuncio?.text).toBe('Stai per arrivare a destinazione.');
   });
 
   it('arrotonda la distanza annunciata a una cifra tonda', () => {

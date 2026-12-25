@@ -25,7 +25,7 @@ describe('schede delle linee', () => {
   });
 
   it('nomina i capolinea e l’eventuale diramazione', () => {
-    expect(lineRoute('3')).toBe('Viale Parigi – Strada della Fornace Vecchia');
+    expect(lineRoute('3')).toBe('Viale Parigi – Strada dei Pioppi');
     expect(lineRoute('7')).toContain('con diramazione per');
   });
 

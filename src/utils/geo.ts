@@ -166,7 +166,8 @@ export function boundsOf(coords: LngLat[]): [[number, number], [number, number]]
 /** Formatta una distanza in metri per l'interfaccia. */
 export function formatDistance(meters: number): string {
   if (!Number.isFinite(meters)) return '—';
-  if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
+  // 995 arrotondato farebbe «1000 m»: da li' in poi si parla in chilometri.
+  if (meters < 995) return `${Math.round(meters / 10) * 10} m`;
   return `${(meters / 1000).toFixed(meters < 10000 ? 1 : 0).replace('.', ',')} km`;
 }
 

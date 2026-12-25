@@ -76,7 +76,7 @@ def maneuvers(line_ids: list[str]) -> list[str]:
         for verb in ("passa alla", "immettiti sulla", "lascia la")
         for line in line_ids
     ]
-    return TURNS + lines + WALKS + ["sei arrivato a destinazione"]
+    return TURNS + lines + WALKS + ["arrivo a destinazione"]
 
 
 def distances() -> list[str]:
@@ -112,6 +112,7 @@ def catalogue() -> list[tuple[str, int]]:
     closed = ["parti", "si parte", "si parte. parti", "si parte. segui il percorso"]
     closed += ["ricalcolo il percorso", "sei fuori percorso", "inverti la marcia appena puoi"]
     closed += ["vai a piedi fino alla destinazione"]
+    closed += ["sei arrivato a destinazione", "stai per arrivare a destinazione"]
     closed += [f"si parte. parti sulla linea {line}" for line in line_ids]
     closed += distances() + recap()
 

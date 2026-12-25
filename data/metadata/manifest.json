@@ -1,17 +1,17 @@
 {
   "project": "Bicipolitana Pesaro",
-  "generatedAt": "2026-09-11T09:37:04+00:00",
+  "generatedAt": "2026-12-25T18:51:12+00:00",
   "pipeline": [
     {
       "step": "validate-gis.py",
-      "generatedAt": "2026-08-31T19:57:16+00:00",
+      "generatedAt": "2026-12-25T18:50:34+00:00",
       "passed": true,
-      "warnings": 4,
+      "warnings": 5,
       "blocking": 0
     },
     {
       "step": "convert-gpkg.py",
-      "generatedAt": "2026-08-31T19:57:18+00:00",
+      "generatedAt": "2026-12-25T18:50:58+00:00",
       "counts": {
         "lines": 15,
         "lineFeatures": 15,
@@ -24,9 +24,9 @@
     },
     {
       "step": "build-routing-graph.py",
-      "generatedAt": "2026-09-11T09:33:45+00:00",
-      "nodes": 9335,
-      "edges": 12674,
+      "generatedAt": "2026-12-25T18:51:11+00:00",
+      "nodes": 8648,
+      "edges": 13838,
       "components": 1
     }
   ],
@@ -35,7 +35,7 @@
     "web": "EPSG:4326"
   },
   "sources": [
-    "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS)",
+    "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS; tracciati verificati sulla Pesaro Citymap Bicycle, edizione 2024)",
     "OpenStreetMap contributors (rete stradale, servizi, ostacoli, punti di svago)",
     "Regione Marche (ortofoto/CTR di supporto alla digitalizzazione)"
   ],
@@ -47,47 +47,47 @@
   "publishedFiles": [
     {
       "file": "linee_bicipolitana.geojson",
-      "bytes": 21356,
-      "gzipBytes": 6190
+      "bytes": 33955,
+      "gzipBytes": 8437
     },
     {
       "file": "servizi.geojson",
       "bytes": 12425,
-      "gzipBytes": 1961
+      "gzipBytes": 1972
     },
     {
       "file": "ostacoli.geojson",
       "bytes": 14015,
-      "gzipBytes": 1437
+      "gzipBytes": 1458
     },
     {
       "file": "svago.geojson",
       "bytes": 3952,
-      "gzipBytes": 796
+      "gzipBytes": 790
     },
     {
       "file": "strade.geojson",
       "bytes": 166481,
-      "gzipBytes": 25142
+      "gzipBytes": 24903
     },
     {
       "file": "lines.json",
-      "bytes": 13709,
-      "gzipBytes": 1396
+      "bytes": 14577,
+      "gzipBytes": 1421
     },
     {
       "file": "metadata.json",
-      "bytes": 1851,
-      "gzipBytes": 822
+      "bytes": 1954,
+      "gzipBytes": 856
     },
     {
       "file": "graph.json",
-      "bytes": 2313079,
-      "gzipBytes": 470386
+      "bytes": 2577388,
+      "gzipBytes": 472015
     }
   ],
-  "totalBytes": 2546868,
-  "totalGzipBytes": 508130,
+  "totalBytes": 2824747,
+  "totalGzipBytes": 511852,
   "notPublished": {
     "data/processed/strade_routing.geojson": "rete stradale completa: usata solo per costruire il grafo",
     "data/raw/*.gpkg": "dati GIS originali: conservati intatti nel repository, non serviti al browser",

@@ -51,6 +51,10 @@ export interface Line {
   endpoints: { start: LngLat; end: LngLat }[];
   estimatedMinutes: number;
   estimatedMinutesNote: string;
+  /** False se la linea non compare sulla mappa del Comune (edizione 2024). */
+  onOfficialMap: boolean;
+  /** Metri che la mappa del Comune segna in progetto o in realizzazione. */
+  plannedMeters: number;
 }
 
 export interface LinesFile {
@@ -146,6 +150,11 @@ export interface GraphEdge {
    * un'alternativa. Marcata dalla pipeline, non dedotta qui.
    */
   bs?: 1;
+  /**
+   * 1 se la linea qui corre sulla strada con le auto: sulla mappa del Comune la
+   * ciclabile e' in progetto, o la linea non c'e'.
+   */
+  pj?: 1;
   /** Tag `surface` OSM. */
   sf?: string;
   /** Fattore di velocita' della superficie. */
@@ -319,6 +328,8 @@ export interface Route {
    * nessuno a piedi.
    */
   profile: RoutingProfileId | 'piedi' | 'diretto';
+  /** Con quale criterio ricalcolare, se questo e' solo l'aiuto degli ultimi metri. */
+  resumeProfile?: RoutingProfileId;
   profileLabel: string;
   profileIcon: string;
   distanceMeters: number;

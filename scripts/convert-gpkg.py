@@ -2,7 +2,8 @@
 """
 FASE 2 - Conversione dei dati GIS originali in dati web.
 
-Legge i GeoPackage in data/raw/ (EPSG:3004, invariati) e produce:
+Legge i GeoPackage in data/raw/ (EPSG:3004, invariati) e i tracciati
+ridisegnati in data/tracciati/ e produce:
 
   data/geojson/linee_bicipolitana.geojson
   data/geojson/servizi.geojson
@@ -23,6 +24,7 @@ Regole rispettate:
 from __future__ import annotations
 
 import json
+import math
 import sys
 import warnings as _warnings
 from datetime import datetime, timezone
@@ -49,8 +51,6 @@ _spec = importlib.util.spec_from_file_location(
 _vg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_vg)
 
-explode_lines = _vg.explode_lines
-merged_parts_of = _vg.merged_parts_of
 extract_qgis_symbology = _vg.extract_qgis_symbology
 qgis_color_to_hex = _vg.qgis_color_to_hex
 
@@ -173,9 +173,49 @@ def write_geojson(features: list[dict], path: Path, extra: dict | None = None) -
 # --------------------------------------------------------------------------
 # Linee
 # --------------------------------------------------------------------------
-def build_lines(symbology: dict):
+MAIN_TRACK = "linea"  # l'altro valore di `tipo` e' la corsia di ritorno
+PLANNED_PREFIX = "in progetto"
+# Presenti nel progetto QGIS ma non nella mappa ufficiale del Comune (2024).
+LINES_NOT_ON_OFFICIAL_MAP = {"12", "13"}
+
+
+def read_tracks() -> gpd.GeoDataFrame:
+    path, layer = SOURCES["tracciati"]
+    return gpd.read_file(path, layer=layer).to_crs(CRS_METRIC)
+
+
+def chain(pieces: list[LineString]) -> LineString:
+    """Unisce i tratti di un ramo, gia' in ordine e orientati."""
+    coords = list(pieces[0].coords)
+    for piece in pieces[1:]:
+        nxt = list(piece.coords)
+        if math.dist(coords[-1][:2], nxt[0][:2]) > 0.05:
+            raise ValueError("tratti non contigui nello stesso ramo")
+        coords.extend(nxt[1:])
+    return LineString(coords)
+
+
+def planned_meters(gdf: gpd.GeoDataFrame) -> dict[str, float]:
+    """Metri che la mappa ufficiale da' in progetto o in realizzazione."""
+    rows = gdf[(gdf["tipo"] == MAIN_TRACK) & gdf["stato"].str.startswith(PLANNED_PREFIX)]
+    return rows.length.groupby(rows["Nome_Linea"]).sum().to_dict()
+
+
+def excluded_originals() -> list[dict]:
+    """Feature del rilievo originale che non descrivono nessuna linea."""
     path, layer = SOURCES["linee"]
-    gdf = gpd.read_file(path, layer=layer).to_crs(CRS_METRIC)
+    found: list[dict] = []
+    for idx, row in gpd.read_file(path, layer=layer).iterrows():
+        key = None if row["Nome_Linea"] is None else str(row["Nome_Linea"]).strip()
+        if not key:
+            found.append({"feature": int(idx), "reason": "Nome_Linea mancante"})
+        elif row.geometry is None or row.geometry.is_empty:
+            found.append({"feature": int(idx), "line": key, "reason": "geometria vuota"})
+    return found
+
+
+def build_lines(symbology: dict):
+    gdf = read_tracks()
 
     sym = symbology["layers"].get("Linee_Bicipolitana", {})
     cats = sym.get("categories", {})
@@ -184,18 +224,10 @@ def build_lines(symbology: dict):
                   for v, c in cats.items()}
 
     grouped: dict[str, list[LineString]] = {}
-    excluded: list[dict] = []
-    for idx, row in gdf.iterrows():
-        key = None if row["Nome_Linea"] is None else str(row["Nome_Linea"]).strip()
-        parts = explode_lines(row.geometry)
-        if not key:
-            excluded.append({"feature": int(idx), "reason": "Nome_Linea mancante"})
-            continue
-        if not parts:
-            excluded.append({"feature": int(idx), "line": key,
-                             "reason": "geometria vuota"})
-            continue
-        grouped.setdefault(key, []).extend(parts)
+    for (key, _branch), rows in gdf[gdf["tipo"] == MAIN_TRACK].groupby(
+            ["Nome_Linea", "ramo"], sort=True):
+        grouped.setdefault(str(key), []).append(chain(list(rows.geometry)))
+    planned = planned_meters(gdf)
 
     def sort_key(k: str):
         return (0, int(k), "") if k.isdigit() else (1, 0, k)
@@ -207,7 +239,7 @@ def build_lines(symbology: dict):
     features: list[dict] = []
 
     for key in sorted(grouped, key=sort_key):
-        parts = merged_parts_of(grouped[key])
+        parts = grouped[key]
         length_m = sum(p.length for p in parts)
 
         color = qgis_color.get(key)
@@ -255,6 +287,8 @@ def build_lines(symbology: dict):
             "estimatedMinutes": round(
                 (length_m / 1000) / DEFAULT_CYCLING_SPEED_KMH * 60, 1),
             "estimatedMinutesNote": f"stima a {DEFAULT_CYCLING_SPEED_KMH} km/h",
+            "onOfficialMap": key not in LINES_NOT_ON_OFFICIAL_MAP,
+            "plannedMeters": round(planned.get(key, 0.0)),
         }
         lines_meta.append(meta)
 
@@ -273,7 +307,7 @@ def build_lines(symbology: dict):
                             ["features"][0]["geometry"],
         })
 
-    return lines_meta, features, excluded
+    return lines_meta, features, excluded_originals()
 
 
 # --------------------------------------------------------------------------
@@ -416,7 +450,8 @@ def main() -> int:
         "simplifyToleranceMeters": SIMPLIFY_TOLERANCE_METERS,
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sources": [
-            "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS)",
+            "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS; "
+            "tracciati verificati sulla Pesaro Citymap Bicycle, edizione 2024)",
             "OpenStreetMap contributors (rete stradale, servizi, ostacoli, punti di svago)",
             "Regione Marche (ortofoto/CTR di supporto alla digitalizzazione)",
         ],

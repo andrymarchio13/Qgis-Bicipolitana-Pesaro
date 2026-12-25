@@ -39,7 +39,7 @@ export function clipKey(text: string): string {
  */
 export function withoutDestinationName(text: string): string {
   return text
-    .replace(/(sei arrivato): .*$/i, '$1 a destinazione.')
+    .replace(/(arrivo): .*$/i, '$1 a destinazione.')
     .replace(/fino a .+?(?=, fuori dalla rete|, poi |\. In tutto|\.?$)/gi, 'fino alla destinazione');
 }
 

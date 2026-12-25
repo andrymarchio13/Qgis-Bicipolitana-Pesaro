@@ -100,7 +100,7 @@ function useGuidance(isNavigating: boolean) {
     const next = router.reroute(
       [position.lng, position.lat],
       [destination.lng, destination.lat],
-      route.profile,
+      route.resumeProfile ?? route.profile,
       destination.label,
       departure,
     );

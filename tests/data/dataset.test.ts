@@ -75,10 +75,10 @@ describe('linee della Bicipolitana', () => {
     expect(line5?.colorConflictsWith).toContain('2');
   });
 
-  it('ha lunghezze coerenti con il dato GIS (61 km complessivi)', () => {
+  it('ha lunghezze coerenti con il dato GIS (58,6 km complessivi)', () => {
     const total = lines.reduce((sum, l) => sum + l.lengthKm, 0);
-    expect(total).toBeGreaterThan(60);
-    expect(total).toBeLessThan(62);
+    expect(total).toBeGreaterThan(58);
+    expect(total).toBeLessThan(59.5);
   });
 });
 
@@ -169,5 +169,35 @@ describe('grafo di routing', () => {
 describe('luoghi di riferimento usati nei test', () => {
   it('ricadono nell’area coperta dai dati', () => {
     for (const point of Object.values(PLACES)) expect(inPesaro(point)).toBe(true);
+  });
+});
+
+describe('tracciati ridisegnati sulle strade', () => {
+  const g = graph();
+
+  it('ogni linea si percorre da un capo all’altro senza interruzioni', () => {
+    for (const { id } of linesFile().lines) {
+      const edges = g.edges.filter((edge) => edge.k === 0 && edge.l === id);
+      const group = new Map<number, number>();
+      const root = (node: number): number => {
+        const parent = group.get(node) ?? node;
+        return parent === node ? node : root(parent);
+      };
+      for (const { a, b } of edges) group.set(root(a), root(b));
+      const meters = new Map<number, number>();
+      for (const { a, d } of edges) meters.set(root(a), (meters.get(root(a)) ?? 0) + d);
+      const total = edges.reduce((sum, edge) => sum + edge.d, 0);
+      // Il resto sono le corsie di ritorno staccate, percorse nell'altro senso.
+      expect(Math.max(...meters.values()) / total, `linea ${id}`).toBeGreaterThan(0.75);
+    }
+  });
+
+  it('dichiara quanto è in progetto e quali linee la mappa del Comune non riporta', () => {
+    const { lines } = linesFile();
+    expect(lines.filter((line) => !line.onOfficialMap).map((line) => line.id)).toEqual(['12', '13']);
+    for (const line of lines) {
+      expect(line.plannedMeters).toBeGreaterThanOrEqual(0);
+      expect(line.plannedMeters).toBeLessThan(line.lengthMeters);
+    }
   });
 });

@@ -53,8 +53,15 @@ const TURN_TEXT: Record<ManeuverType, string> = {
   'enter-line': 'Entra sulla linea',
   'change-line': 'Cambia linea',
   'leave-line': 'Esci dalla linea',
-  arrive: 'Sei arrivato',
+  arrive: 'Arrivo a destinazione',
 };
+
+/**
+ * L'ultima voce del percorso. Si legge anche a un chilometro dalla fine: «sei
+ * arrivato» sarebbe falso, lo dice la schermata quando succede davvero.
+ */
+export const arrivalText = (label: string | null): string =>
+  label ? `Arrivo: ${label}` : TURN_TEXT.arrive;
 
 /** Icona/freccia associata alla manovra, usata dall'interfaccia. */
 export const MANEUVER_ICON: Record<ManeuverType, IconName> = {
@@ -324,7 +331,7 @@ export function buildInstructions(
   instructions.push({
     index: instructions.length,
     type: 'arrive',
-    text: destinationLabel ? `Sei arrivato: ${destinationLabel}` : 'Sei arrivato a destinazione',
+    text: arrivalText(destinationLabel),
     distanceMeters: 0,
     durationSeconds: 0,
     location: arrivalPoint,

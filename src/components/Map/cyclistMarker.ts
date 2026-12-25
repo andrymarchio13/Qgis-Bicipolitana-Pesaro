@@ -3,9 +3,10 @@
  *
  * Un cerchio dice dove sei ma non dice nulla di come ti stai muovendo. Qui il
  * segno e' un ciclista visto dall'alto, disegnato fotogramma per fotogramma su
- * un canvas e registrato come immagine animata di MapLibre: le gambe pedalano,
- * il corpo oscilla sui pedali e la cadenza segue la velocita' reale letta dal
- * GPS. Fermi, la pedalata si ferma.
+ * un canvas appoggiato alla mappa: le gambe pedalano, il corpo oscilla sui
+ * pedali e la cadenza segue la velocita' reale letta dal GPS. Fermi, la pedalata
+ * si ferma. Non e' un livello della mappa: cosi' si sposta subito anche quando
+ * il telefono e' lento, e pedalare non costringe a ridisegnare tutta la mappa.
  *
  * Vista dall'alto e non di profilo perche' l'icona ruota con la mappa: di
  * profilo sarebbe capovolta ogni volta che si va verso ovest, mentre dall'alto
@@ -21,14 +22,6 @@ export const CYCLIST_SIZE = 192;
 /** Il disegno e' in unita' da 64 per lato: qui diventa pixel di trama. */
 const SCALE = CYCLIST_SIZE / 64;
 
-/**
- * L'icona da 192 px viene mostrata a 64 px, con la pastiglia da 42: si legge
- * con il telefono sul manubrio, e resta nitida sugli schermi ad alta densita'.
- */
-export const CYCLIST_PIXEL_RATIO = 3;
-
-export const CYCLIST_ICON_ID = 'user-cyclist';
-
 /** Cadenza di pedalata da fermi e a regime, in pedalate al secondo. */
 const CADENCE_IDLE_HZ = 0;
 const CADENCE_MIN_HZ = 0.9;
@@ -40,6 +33,9 @@ const CADENCE_FULL_SPEED = 6;
 /** La pedalata e' lenta: venticinque disegni al secondo bastano, e scaldano meno. */
 const FRAME_SECONDS = 0.04;
 
+/** Dopo una pausa del browser la pedalata riprende, non recupera i giri persi. */
+const MAX_STEP_SECONDS = 0.1;
+
 /** Sotto questa velocita' si considera fermo: il GPS non e' mai esattamente 0. */
 const STOPPED_SPEED = 0.4;
 
@@ -48,23 +44,12 @@ const COBALTO_SCURO = '#1a3583';
 const COBALTO_CHIARO = '#7d9bea';
 const SCURO = '#101f45';
 
-/**
- * Immagine animata di MapLibre, ridichiarata qui invece di importare il tipo
- * della libreria: cosi' questo file non dipende dalla mappa e il disegno resta
- * verificabile da solo.
- */
-export interface AnimatedStyleImage {
-  width: number;
-  height: number;
-  data: Uint8ClampedArray;
-  render: () => boolean;
-  onAdd: (map: { triggerRepaint: () => void }) => void;
-  onRemove: () => void;
-}
-
-export interface CyclistMarker extends AnimatedStyleImage {
+export interface CyclistMarker {
+  element: HTMLCanvasElement;
   /** Velocita' corrente in m/s: regola la cadenza della pedalata. */
   setSpeed: (metersPerSecond: number | null) => void;
+  /** Ferma l'animazione: serve quando il segno esce dalla mappa. */
+  stop: () => void;
 }
 
 /** Chi ha chiesto meno animazioni riceve un ciclista fermo, non un'icona diversa. */
@@ -204,77 +189,52 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
 }
 
 /**
- * Costruisce l'immagine animata. Restituisce `null` se il canvas non e'
- * disponibile: in quel caso la mappa continua a mostrare il pallino di prima.
+ * Costruisce il ciclista. Restituisce `null` se il canvas non e' disponibile:
+ * in quel caso la mappa mostra il pallino.
  */
 export function createCyclistMarker(): CyclistMarker | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
   canvas.width = CYCLIST_SIZE;
   canvas.height = CYCLIST_SIZE;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
+  canvas.className = 'map-cyclist';
 
   const still = prefersReducedMotion();
-  let map: { triggerRepaint: () => void } | null = null;
   let phase = 0;
   let cadenceHz = CADENCE_IDLE_HZ;
   let lastFrameAt = 0;
-  /** Primo fotogramma sempre disegnato, anche ad animazioni disattivate. */
-  let drawn = false;
+  let frame = 0;
 
-  const marker: CyclistMarker = {
-    width: CYCLIST_SIZE,
-    height: CYCLIST_SIZE,
-    data: new Uint8ClampedArray(CYCLIST_SIZE * CYCLIST_SIZE * 4),
-
-    onAdd(instance) {
-      map = instance;
-    },
-
-    onRemove() {
-      map = null;
-    },
-
-    setSpeed(metersPerSecond) {
-      if (metersPerSecond === null || metersPerSecond < STOPPED_SPEED) {
-        cadenceHz = CADENCE_IDLE_HZ;
-        return;
-      }
-      // Ripartendo si ridisegna subito, senza contare il tempo da fermi.
-      if (cadenceHz === CADENCE_IDLE_HZ) lastFrameAt = 0;
-      const ratio = Math.min(1, metersPerSecond / CADENCE_FULL_SPEED);
-      cadenceHz = CADENCE_MIN_HZ + (CADENCE_MAX_HZ - CADENCE_MIN_HZ) * ratio;
-    },
-
-    render() {
-      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      const moving = !still && cadenceHz > 0;
-      const elapsed = lastFrameAt === 0 ? 0 : (now - lastFrameAt) / 1000;
-      if (moving && drawn && lastFrameAt !== 0 && elapsed < FRAME_SECONDS) {
-        map?.triggerRepaint();
-        return false;
-      }
-      lastFrameAt = now;
-      if (moving) phase += elapsed * cadenceHz * Math.PI * 2;
-
-      /*
-       * Da fermi non si ridisegna nulla e non si chiede un nuovo fotogramma:
-       * l'animazione non deve tenere sveglia la mappa — e la batteria — mentre
-       * si e' in attesa a un semaforo.
-       */
-      if (!moving && drawn) return false;
-
-      drawFrame(ctx, phase, moving);
-      marker.data = ctx.getImageData(0, 0, CYCLIST_SIZE, CYCLIST_SIZE).data;
-      drawn = true;
-
-      // Senza questa richiesta la mappa smette di disegnare appena si ferma
-      // e l'animazione resta bloccata sul fotogramma raggiunto.
-      if (moving) map?.triggerRepaint();
-      return true;
-    },
+  const pedal = (now: number): void => {
+    frame = requestAnimationFrame(pedal);
+    const elapsed = (now - lastFrameAt) / 1000;
+    if (elapsed < FRAME_SECONDS) return;
+    lastFrameAt = now;
+    phase += Math.min(elapsed, MAX_STEP_SECONDS) * cadenceHz * Math.PI * 2;
+    drawFrame(ctx, phase, true);
+  };
+  const stop = (): void => {
+    if (frame !== 0) cancelAnimationFrame(frame);
+    frame = 0;
   };
 
-  return marker;
+  drawFrame(ctx, phase, false);
+
+  return {
+    element: canvas,
+    stop,
+    setSpeed(metersPerSecond) {
+      const isMoving = !still && metersPerSecond !== null && metersPerSecond >= STOPPED_SPEED;
+      if (!isMoving) {
+        // Da fermi non si ridisegna nulla: a un semaforo la batteria riposa.
+        stop();
+        return;
+      }
+      const ratio = Math.min(1, metersPerSecond / CADENCE_FULL_SPEED);
+      cadenceHz = CADENCE_MIN_HZ + (CADENCE_MAX_HZ - CADENCE_MIN_HZ) * ratio;
+      if (frame === 0) frame = requestAnimationFrame(pedal);
+    },
+  };
 }
