@@ -4,13 +4,8 @@
  * I frammenti si scaricano quando servono e si montano con l'orologio della
  * Web Audio API, che li accosta senza i vuoti di un elemento <audio>.
  */
-import { voiceUrl } from "../config";
-import {
-  splitIntoClips,
-  withoutStreetNames,
-  type Clip,
-  type ClipIndex,
-} from "./voiceClips";
+import { voiceUrl } from '../config';
+import { splitIntoClips, withoutStreetNames, type Clip, type ClipIndex } from './voiceClips';
 
 /**
  * Quanto si aspetta la rete: oltre, parla il dispositivo. Vale solo per lo
@@ -26,13 +21,12 @@ const files = new Map<string, Promise<ArrayBuffer>>();
 
 async function get(name: string): Promise<Response> {
   const response = await fetch(voiceUrl(name));
-  if (!response.ok)
-    throw new Error(`Audio non disponibile: ${name} (${response.status})`);
+  if (!response.ok) throw new Error(`Audio non disponibile: ${name} (${response.status})`);
   return response;
 }
 
 function loadIndex(): Promise<ClipIndex> {
-  indexRequest ??= get("indice.json")
+  indexRequest ??= get('indice.json')
     .then((response) => response.json() as Promise<{ frasi: ClipIndex }>)
     .then((file) => file.frasi)
     .catch((error: unknown) => {
@@ -57,14 +51,11 @@ function loadFile(id: string): Promise<ArrayBuffer> {
 
 const timeout = (ms: number): Promise<never> =>
   new Promise((_, reject) => {
-    setTimeout(
-      () => reject(new Error("La voce registrata non è arrivata in tempo")),
-      ms,
-    );
+    setTimeout(() => reject(new Error('La voce registrata non è arrivata in tempo')), ms);
   });
 
 export const isRecordedVoiceSupported = (): boolean =>
-  typeof window !== "undefined" && "AudioContext" in window;
+  typeof window !== 'undefined' && 'AudioContext' in window;
 
 /** Va chiamata dentro un tocco: prima, i browser non lasciano suonare nulla. */
 export function unlockRecordedVoice(): void {
@@ -75,17 +66,14 @@ export function unlockRecordedVoice(): void {
   const { audioSession } = navigator as Navigator & {
     audioSession?: { type: string };
   };
-  if (audioSession) audioSession.type = "playback";
+  if (audioSession) audioSession.type = 'playback';
 }
 
 /**
  * Scarica in anticipo gli audio di queste frasi, cosi' restano fuori rete. Con
  * il risparmio dati si aspetta che la guida sia avviata (`isNeeded`).
  */
-export async function preloadPhrases(
-  phrases: string[],
-  isNeeded = false,
-): Promise<void> {
+export async function preloadPhrases(phrases: string[], isNeeded = false): Promise<void> {
   if (!isRecordedVoiceSupported()) return;
   const { connection } = navigator as Navigator & {
     connection?: { saveData?: boolean };
@@ -93,9 +81,7 @@ export async function preloadPhrases(
   if (connection?.saveData && !isNeeded) return;
   try {
     const index = await loadIndex();
-    const ids = new Set(
-      phrases.flatMap((p) => splitIntoClips(p, index) ?? []).map((c) => c.id),
-    );
+    const ids = new Set(phrases.flatMap((p) => splitIntoClips(p, index) ?? []).map((c) => c.id));
     await Promise.allSettled([...ids].map(loadFile));
   } catch {
     // Senza indice parla la voce del dispositivo: non c'e' nulla da segnalare.
@@ -112,10 +98,7 @@ interface Playable {
   buffer: AudioBuffer;
 }
 
-const decode = (
-  parts: Downloaded[],
-  audio: AudioContext,
-): Promise<Playable[]> =>
+const decode = (parts: Downloaded[], audio: AudioContext): Promise<Playable[]> =>
   Promise.all(
     parts.map(async ({ clip, data }) => ({
       clip,
@@ -147,10 +130,7 @@ export class RecordedVoice {
     const { turn } = this;
     const audio = context;
     try {
-      const downloaded = await Promise.race([
-        this.download(text, audio),
-        timeout(LOAD_TIMEOUT_MS),
-      ]);
+      const downloaded = await Promise.race([this.download(text, audio), timeout(LOAD_TIMEOUT_MS)]);
       if (turn !== this.turn) return true; // superata da un'altra: non va piu' detta
       if (!downloaded) return false;
       const ready = await decode(downloaded, audio);
@@ -172,20 +152,15 @@ export class RecordedVoice {
   /** Finita la navigazione l'audio si sospende: acceso consumerebbe batteria. */
   release(): void {
     this.stop();
-    if (context?.state === "running") void context.suspend();
+    if (context?.state === 'running') void context.suspend();
   }
 
-  private async download(
-    text: string,
-    audio: AudioContext,
-  ): Promise<Downloaded[] | null> {
+  private async download(text: string, audio: AudioContext): Promise<Downloaded[] | null> {
     const clips = splitIntoClips(text, await loadIndex());
     if (!clips) return null;
     // Lo schermo spento o una telefonata sospendono l'audio.
-    if (audio.state !== "running") await audio.resume();
-    return Promise.all(
-      clips.map(async (clip) => ({ clip, data: await loadFile(clip.id) })),
-    );
+    if (audio.state !== 'running') await audio.resume();
+    return Promise.all(clips.map(async (clip) => ({ clip, data: await loadFile(clip.id) })));
   }
 
   private schedule(parts: Playable[], audio: AudioContext): void {
