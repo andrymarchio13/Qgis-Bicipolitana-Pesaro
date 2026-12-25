@@ -4,10 +4,19 @@
  * I frammenti si scaricano quando servono e si montano con l'orologio della
  * Web Audio API, che li accosta senza i vuoti di un elemento <audio>.
  */
-import { voiceUrl } from '../config';
-import { splitIntoClips, withoutStreetNames, type Clip, type ClipIndex } from './voiceClips';
+import { voiceUrl } from "../config";
+import {
+  splitIntoClips,
+  withoutStreetNames,
+  type Clip,
+  type ClipIndex,
+} from "./voiceClips";
 
-/** Oltre questa attesa l'indicazione arriverebbe tardi: parla il dispositivo. */
+/**
+ * Quanto si aspetta la rete: oltre, parla il dispositivo. Vale solo per lo
+ * scaricamento: se l'audio c'e' gia' e il telefono e' lento a prepararlo,
+ * cambiare voce non farebbe arrivare prima l'indicazione.
+ */
 const LOAD_TIMEOUT_MS = 3500;
 const START_DELAY = 0.04;
 
@@ -17,12 +26,13 @@ const files = new Map<string, Promise<ArrayBuffer>>();
 
 async function get(name: string): Promise<Response> {
   const response = await fetch(voiceUrl(name));
-  if (!response.ok) throw new Error(`Audio non disponibile: ${name} (${response.status})`);
+  if (!response.ok)
+    throw new Error(`Audio non disponibile: ${name} (${response.status})`);
   return response;
 }
 
 function loadIndex(): Promise<ClipIndex> {
-  indexRequest ??= get('indice.json')
+  indexRequest ??= get("indice.json")
     .then((response) => response.json() as Promise<{ frasi: ClipIndex }>)
     .then((file) => file.frasi)
     .catch((error: unknown) => {
@@ -47,11 +57,14 @@ function loadFile(id: string): Promise<ArrayBuffer> {
 
 const timeout = (ms: number): Promise<never> =>
   new Promise((_, reject) => {
-    setTimeout(() => reject(new Error('La voce registrata non è arrivata in tempo')), ms);
+    setTimeout(
+      () => reject(new Error("La voce registrata non è arrivata in tempo")),
+      ms,
+    );
   });
 
 export const isRecordedVoiceSupported = (): boolean =>
-  typeof window !== 'undefined' && 'AudioContext' in window;
+  typeof window !== "undefined" && "AudioContext" in window;
 
 /** Va chiamata dentro un tocco: prima, i browser non lasciano suonare nulla. */
 export function unlockRecordedVoice(): void {
@@ -59,26 +72,57 @@ export function unlockRecordedVoice(): void {
   context ??= new AudioContext();
   void context.resume();
   // Su iPhone la guida deve sentirsi anche con la suoneria spenta.
-  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
-  if (audioSession) audioSession.type = 'playback';
+  const { audioSession } = navigator as Navigator & {
+    audioSession?: { type: string };
+  };
+  if (audioSession) audioSession.type = "playback";
 }
 
 /**
  * Scarica in anticipo gli audio di queste frasi, cosi' restano fuori rete. Con
  * il risparmio dati si aspetta che la guida sia avviata (`isNeeded`).
  */
-export async function preloadPhrases(phrases: string[], isNeeded = false): Promise<void> {
+export async function preloadPhrases(
+  phrases: string[],
+  isNeeded = false,
+): Promise<void> {
   if (!isRecordedVoiceSupported()) return;
-  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData?: boolean };
+  };
   if (connection?.saveData && !isNeeded) return;
   try {
     const index = await loadIndex();
-    const ids = new Set(phrases.flatMap((p) => splitIntoClips(p, index) ?? []).map((c) => c.id));
+    const ids = new Set(
+      phrases.flatMap((p) => splitIntoClips(p, index) ?? []).map((c) => c.id),
+    );
     await Promise.allSettled([...ids].map(loadFile));
   } catch {
     // Senza indice parla la voce del dispositivo: non c'e' nulla da segnalare.
   }
 }
+
+interface Downloaded {
+  clip: Clip;
+  data: ArrayBuffer;
+}
+
+interface Playable {
+  clip: Clip;
+  buffer: AudioBuffer;
+}
+
+const decode = (
+  parts: Downloaded[],
+  audio: AudioContext,
+): Promise<Playable[]> =>
+  Promise.all(
+    parts.map(async ({ clip, data }) => ({
+      clip,
+      // La decodifica consuma i dati: se ne passa una copia.
+      buffer: await audio.decodeAudioData(data.slice(0)),
+    })),
+  );
 
 export class RecordedVoice {
   private playing: AudioBufferSourceNode[] = [];
@@ -103,9 +147,14 @@ export class RecordedVoice {
     const { turn } = this;
     const audio = context;
     try {
-      const ready = await Promise.race([this.prepare(text, audio), timeout(LOAD_TIMEOUT_MS)]);
+      const downloaded = await Promise.race([
+        this.download(text, audio),
+        timeout(LOAD_TIMEOUT_MS),
+      ]);
       if (turn !== this.turn) return true; // superata da un'altra: non va piu' detta
-      if (!ready) return false;
+      if (!downloaded) return false;
+      const ready = await decode(downloaded, audio);
+      if (turn !== this.turn) return true;
       this.schedule(ready, audio);
       return true;
     } catch {
@@ -123,27 +172,23 @@ export class RecordedVoice {
   /** Finita la navigazione l'audio si sospende: acceso consumerebbe batteria. */
   release(): void {
     this.stop();
-    if (context?.state === 'running') void context.suspend();
+    if (context?.state === "running") void context.suspend();
   }
 
-  private async prepare(
+  private async download(
     text: string,
     audio: AudioContext,
-  ): Promise<{ clip: Clip; buffer: AudioBuffer }[] | null> {
+  ): Promise<Downloaded[] | null> {
     const clips = splitIntoClips(text, await loadIndex());
     if (!clips) return null;
     // Lo schermo spento o una telefonata sospendono l'audio.
-    if (audio.state !== 'running') await audio.resume();
+    if (audio.state !== "running") await audio.resume();
     return Promise.all(
-      clips.map(async (clip) => {
-        const data = await loadFile(clip.id);
-        // La decodifica consuma i dati: se ne passa una copia.
-        return { clip, buffer: await audio.decodeAudioData(data.slice(0)) };
-      }),
+      clips.map(async (clip) => ({ clip, data: await loadFile(clip.id) })),
     );
   }
 
-  private schedule(parts: { clip: Clip; buffer: AudioBuffer }[], audio: AudioContext): void {
+  private schedule(parts: Playable[], audio: AudioContext): void {
     let at = Math.max(audio.currentTime + START_DELAY, this.busyUntil);
     for (const { clip, buffer } of parts) {
       const source = audio.createBufferSource();
