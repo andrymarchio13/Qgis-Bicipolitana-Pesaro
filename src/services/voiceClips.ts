@@ -43,6 +43,9 @@ export function withoutDestinationName(text: string): string {
     .replace(/fino a .+?(?=, fuori dalla rete|, poi |\. In tutto|\.?$)/gi, 'fino alla destinazione');
 }
 
+/** La manovra resta chiara anche senza la via, che si legge sullo schermo. */
+export const withoutStreetNames = (text: string): string => text.replace(/ su [^,.]+/g, '');
+
 /** Pausa e intonazione dipendono dalla punteggiatura che chiude il pezzo. */
 function clipFor(entry: ClipIndex[string], lastWord: string, isLast: boolean): Clip {
   const isClosed = isLast || lastWord.endsWith('.');

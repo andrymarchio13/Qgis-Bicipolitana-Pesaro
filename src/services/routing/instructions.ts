@@ -11,6 +11,8 @@ import {
   MIN_SEGMENT_LENGTH_METERS,
   SHARP_TURN_ANGLE_DEGREES,
   TURN_ANGLE_THRESHOLD_DEGREES,
+  TURN_MERGE_METERS,
+  TURN_SAMPLE_METERS,
 } from '../../config';
 import type {
   Line,
@@ -21,7 +23,7 @@ import type {
   RouteSegment,
   RouteStep,
 } from '../../types';
-import { angleDelta, bearing, formatDistance } from '../../utils/geo';
+import { angleDelta, bearing, formatDistance, haversine, pointAtOffset } from '../../utils/geo';
 
 const lineLabel = (line: Line | undefined, id: string): string =>
   line?.officialName ? `Linea ${id} — ${line.officialName}` : `Linea ${id}`;
@@ -29,7 +31,8 @@ const lineLabel = (line: Line | undefined, id: string): string =>
 function turnType(delta: number): ManeuverType {
   const abs = Math.abs(delta);
   if (abs < TURN_ANGLE_THRESHOLD_DEGREES) return 'continue';
-  if (abs >= 160) return 'uturn';
+  // Nemmeno a 180 gradi si dice «inverti la marcia»: un percorso non ripassa
+  // mai sulla stessa strada, quindi qui si gira su quella accanto.
   if (abs >= SHARP_TURN_ANGLE_DEGREES) return delta > 0 ? 'sharp-right' : 'sharp-left';
   if (abs >= 60) return delta > 0 ? 'right' : 'left';
   return delta > 0 ? 'slight-right' : 'slight-left';
@@ -185,6 +188,49 @@ function joinSameLine(segments: RouteSegment[]): RouteSegment[] {
   return out;
 }
 
+/** Metri di fila, da `from`, sulla stessa linea o sullo stesso tratto senza linea. */
+function runMeters(steps: RouteStep[], from: number): { meters: number; next: number } {
+  const line = steps[from].edge.l ?? null;
+  let meters = 0;
+  let next = from;
+  while (next < steps.length && (steps[next].edge.l ?? null) === line) {
+    meters += steps[next].distanceMeters;
+    next += 1;
+  }
+  return { meters, next };
+}
+
+/**
+ * Il cambio di linea da annunciare dopo il passo `index`, se ce n'e' uno.
+ *
+ * Conta la linea che si sta seguendo, non quella dell'ultimo metro: le linee si
+ * interrompono agli incroci, e chi le riprende subito dopo non le ha lasciate.
+ */
+function lineChange(
+  steps: RouteStep[],
+  index: number,
+  followedLine: string | null,
+  lines: Map<string, Line>,
+): { type: ManeuverType; text: string } | null {
+  const following = steps[index + 1];
+  const nextLine = following.edge.l ?? null;
+  if ((steps[index].edge.l ?? null) === nextLine || nextLine === followedLine) return null;
+
+  // Pochi metri su un'altra linea, o su nessuna, sono un attraversamento.
+  const run = runMeters(steps, index + 1);
+  if (run.meters < MIN_SEGMENT_LENGTH_METERS / 3) return null;
+  if (nextLine === null) {
+    const resumed = steps[run.next]?.edge.l ?? null;
+    if (resumed === followedLine && run.meters < MIN_SEGMENT_LENGTH_METERS * 2) return null;
+    const via = following.edge.n ? ` su ${following.edge.n}` : '';
+    return { type: 'leave-line', text: `Lascia la Linea ${followedLine}${via}` };
+  }
+  const label = lineLabel(lines.get(nextLine), nextLine);
+  return followedLine
+    ? { type: 'change-line', text: `Passa alla ${label}` }
+    : { type: 'enter-line', text: `Immettiti sulla ${label}` };
+}
+
 /**
  * Costruisce le istruzioni turn-by-turn a partire dai passi del percorso.
  */
@@ -196,10 +242,13 @@ export function buildInstructions(
 ): RouteInstruction[] {
   if (steps.length === 0) return [];
 
-  const instructions: RouteInstruction[] = [];
+  let instructions: RouteInstruction[] = [];
   let offset = 0;
+  const ridden = joinCoordinates(steps);
 
   const firstLine = steps[0].edge.l ?? null;
+  /** La linea che chi pedala sa di seguire, anche dove si interrompe. */
+  let followedLine = firstLine;
   const startText = firstLine
     ? `Parti sulla ${lineLabel(lines.get(firstLine), firstLine)}`
     : steps[0].edge.n
@@ -233,7 +282,7 @@ export function buildInstructions(
       distanceMeters: 0,
       durationSeconds: 0,
       location,
-      lineId: step.edge.l ?? null,
+      lineId: step.edge.l ?? followedLine,
       color: step.edge.c ?? null,
       streetName: step.edge.n ?? null,
       offsetMeters: at,
@@ -246,48 +295,20 @@ export function buildInstructions(
     offset += step.distanceMeters;
     if (!next) break;
 
-    const currentLine = step.edge.l ?? null;
-    const nextLine = next.edge.l ?? null;
     const junction = next.coordinates[0];
 
     // 1) Cambio di linea Bicipolitana: e' l'informazione piu' utile.
-    if (currentLine !== nextLine) {
-      const enoughToMatter =
-        next.distanceMeters >= MIN_SEGMENT_LENGTH_METERS / 3 ||
-        (nextLine !== null && currentLine !== null);
-
-      if (enoughToMatter) {
-        if (nextLine && currentLine) {
-          push(
-            'change-line',
-            `Passa alla ${lineLabel(lines.get(nextLine), nextLine)}`,
-            next,
-            junction,
-            offset,
-          );
-          continue;
-        }
-        if (nextLine && !currentLine) {
-          push(
-            'enter-line',
-            `Immettiti sulla ${lineLabel(lines.get(nextLine), nextLine)}`,
-            next,
-            junction,
-            offset,
-          );
-          continue;
-        }
-        if (!nextLine && currentLine) {
-          const via = next.edge.n ? ` su ${next.edge.n}` : '';
-          push('leave-line', `Lascia la Linea ${currentLine}${via}`, next, junction, offset);
-          continue;
-        }
-      }
+    const change = lineChange(steps, i, followedLine, lines);
+    if (change) {
+      followedLine = next.edge.l ?? null;
+      push(change.type, change.text, next, junction, offset);
+      continue;
     }
 
-    // 2) Svolta geometrica: calcolata sugli ultimi/primi metri dei due tratti.
-    const inBearing = tailBearing(step.coordinates);
-    const outBearing = headBearing(next.coordinates);
+    // 2) Svolta geometrica: la direzione si misura su qualche metro prima e
+    // dopo l'incrocio, non sul primo vertice del disegno.
+    const inBearing = bearingBetween(ridden, offset - TURN_SAMPLE_METERS, offset);
+    const outBearing = bearingBetween(ridden, offset, offset + TURN_SAMPLE_METERS);
     if (inBearing === null || outBearing === null) continue;
 
     const type = turnType(angleDelta(inBearing, outBearing));
@@ -313,6 +334,8 @@ export function buildInstructions(
     offsetMeters: offset,
   });
 
+  instructions = mergeCloseTurns(instructions, ridden);
+
   // La distanza di un'istruzione e' quella da percorrere fino alla successiva.
   for (let i = 0; i < instructions.length; i += 1) {
     const current = instructions[i];
@@ -328,7 +351,7 @@ export function buildInstructions(
       totalDistance > 0 ? (instruction.distanceMeters / totalDistance) * totalDuration : 0;
   }
 
-  // Fusione delle istruzioni troppo ravvicinate (< 15 m): sarebbero illeggibili.
+  // Un cambio di linea e una svolta nello stesso punto (< 15 m): basta il primo.
   const compact: RouteInstruction[] = [];
   for (const instruction of instructions) {
     const last = compact[compact.length - 1];
@@ -340,6 +363,9 @@ export function buildInstructions(
     ) {
       last.distanceMeters += instruction.distanceMeters;
       last.durationSeconds += instruction.durationSeconds;
+      // La linea presa o lasciata in quel punto vale anche per la manovra che resta.
+      last.lineId = instruction.lineId;
+      last.color = instruction.color;
       continue;
     }
     compact.push({ ...instruction, index: compact.length });
@@ -439,20 +465,80 @@ export function connectorSummary(
   return { meters, icon: 'footprints', label: 'a piedi' };
 }
 
-function tailBearing(coords: LngLat[]): number | null {
-  if (coords.length < 2) return null;
-  const end = coords[coords.length - 1];
-  for (let i = coords.length - 2; i >= 0; i -= 1) {
-    if (coords[i][0] !== end[0] || coords[i][1] !== end[1]) return bearing(coords[i], end);
-  }
-  return null;
+/** Tutti i passi in un'unica linea, senza ripetere i punti di giunzione. */
+function joinCoordinates(steps: RouteStep[]): LngLat[] {
+  return steps.flatMap((step, i) => (i === 0 ? step.coordinates : step.coordinates.slice(1)));
 }
 
-function headBearing(coords: LngLat[]): number | null {
-  if (coords.length < 2) return null;
-  const start = coords[0];
-  for (let i = 1; i < coords.length; i += 1) {
-    if (coords[i][0] !== start[0] || coords[i][1] !== start[1]) return bearing(start, coords[i]);
+function bearingBetween(coords: LngLat[], from: number, to: number): number | null {
+  const start = pointAtOffset(coords, Math.max(0, from));
+  const end = pointAtOffset(coords, to);
+  return haversine(start, end) < 0.5 ? null : bearing(start, end);
+}
+
+const TURN_TYPES: readonly ManeuverType[] = [
+  'left',
+  'slight-left',
+  'sharp-left',
+  'right',
+  'slight-right',
+  'sharp-right',
+];
+const TURNS: ReadonlySet<ManeuverType> = new Set(TURN_TYPES);
+
+/** I testi di tutte le svolte, senza il nome della via. */
+export const turnTexts = (): string[] => TURN_TYPES.map((type) => TURN_TEXT[type]);
+
+/** I testi con cui si prende, si cambia o si lascia una linea. */
+export const lineTexts = (line: Line): string[] => [
+  `Immettiti sulla ${lineLabel(line, line.id)}`,
+  `Passa alla ${lineLabel(line, line.id)}`,
+  `Lascia la Linea ${line.id}`,
+];
+
+/**
+ * Riduce a una sola manovra le svolte a pochi metri l'una dall'altra.
+ *
+ * Attraversare una strada o costeggiare una rotatoria produce una sinistra e
+ * una destra in dieci metri: a chi pedala serve sapere dove si esce. Se alla
+ * fine si prosegue nella stessa direzione non c'e' niente da annunciare.
+ */
+function mergeCloseTurns(instructions: RouteInstruction[], ridden: LngLat[]): RouteInstruction[] {
+  const merged: RouteInstruction[] = [];
+  let i = 0;
+  while (i < instructions.length) {
+    const first = instructions[i];
+    let last = i;
+    while (
+      TURNS.has(first.type) &&
+      last + 1 < instructions.length &&
+      TURNS.has(instructions[last + 1].type) &&
+      instructions[last + 1].offsetMeters - first.offsetMeters <= TURN_MERGE_METERS
+    ) {
+      last += 1;
+    }
+    const single = last === i ? first : combineTurns(first, instructions[last], ridden);
+    if (single) merged.push({ ...single, index: merged.length });
+    i = last + 1;
   }
-  return null;
+  return merged;
+}
+
+function combineTurns(
+  first: RouteInstruction,
+  last: RouteInstruction,
+  ridden: LngLat[],
+): RouteInstruction | null {
+  const before = bearingBetween(
+    ridden,
+    first.offsetMeters - TURN_SAMPLE_METERS,
+    first.offsetMeters,
+  );
+  const after = bearingBetween(ridden, last.offsetMeters, last.offsetMeters + TURN_SAMPLE_METERS);
+  if (before === null || after === null) return first;
+  const type = turnType(angleDelta(before, after));
+  if (type === 'continue') return null;
+  const via = last.streetName && last.streetName !== first.streetName ? ` su ${last.streetName}` : '';
+  const kept = /( su .+)$/.exec(last.text)?.[1] ?? via;
+  return { ...last, type, text: `${TURN_TEXT[type]}${kept}`, location: first.location, offsetMeters: first.offsetMeters };
 }

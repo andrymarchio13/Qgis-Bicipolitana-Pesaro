@@ -52,7 +52,7 @@ PRONUNCIATION = {
 TURNS = [
     "svolta a sinistra", "mantieni la sinistra", "svolta secca a sinistra",
     "svolta a destra", "mantieni la destra", "svolta secca a destra",
-    "inverti la marcia",
+    "inverti la marcia", "immettiti", "immettiti sul percorso",
 ]
 WALKS = [
     "raggiungi a piedi l'inizio del percorso ciclabile",
@@ -110,7 +110,8 @@ def catalogue() -> list[tuple[str, int]]:
     opened += [f"tra {n} metri" for n in range(50, 1000, 50)]
 
     closed = ["parti", "si parte", "si parte. parti", "si parte. segui il percorso"]
-    closed += ["ricalcolo il percorso", "sei fuori percorso", "vai a piedi fino alla destinazione"]
+    closed += ["ricalcolo il percorso", "sei fuori percorso", "inverti la marcia appena puoi"]
+    closed += ["vai a piedi fino alla destinazione"]
     closed += [f"si parte. parti sulla linea {line}" for line in line_ids]
     closed += distances() + recap()
 

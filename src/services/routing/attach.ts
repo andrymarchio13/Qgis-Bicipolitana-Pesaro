@@ -79,14 +79,18 @@ const ENDPOINT_EPSILON_METERS = 0.5;
  * allarga la ricerca, e allora il tratto scoperto diventa un cammino
  * dichiarato.
  */
-export function attachmentsFor(index: RoutingGraphIndex, point: LngLat): Attachment[] {
+export function attachmentsFor(
+  index: RoutingGraphIndex,
+  point: LngLat,
+  toleranceMeters = ATTACH_TOLERANCE_METERS,
+): Attachment[] {
   const near = index.attachments(point, SNAP_MAX_DISTANCE_METERS, ATTACH_CANDIDATES);
   const found =
     near.length > 0
       ? near
       : index.attachments(point, WALK_SNAP_MAX_DISTANCE_METERS, ATTACH_CANDIDATES);
   if (found.length === 0) return [];
-  const limit = found[0].offNetworkMeters + ATTACH_TOLERANCE_METERS;
+  const limit = found[0].offNetworkMeters + toleranceMeters;
   return found.filter((attachment) => attachment.offNetworkMeters <= limit);
 }
 
@@ -102,8 +106,9 @@ export function attachEndpoints(
   index: RoutingGraphIndex,
   origin: LngLat,
   destination: LngLat,
+  originToleranceMeters?: number,
 ): AttachResult {
-  const originAttachments = attachmentsFor(index, origin);
+  const originAttachments = attachmentsFor(index, origin, originToleranceMeters);
   if (originAttachments.length === 0) return { ok: false, side: 'origin' };
   const destinationAttachments = attachmentsFor(index, destination);
   if (destinationAttachments.length === 0) return { ok: false, side: 'destination' };

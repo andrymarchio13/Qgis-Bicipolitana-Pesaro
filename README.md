@@ -70,10 +70,17 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
   «Apri itinerario salvato», nella schermata iniziale, lo ripristina identico senza
   ricalcolarlo, dichiarando la data di salvataggio. Accanto c'è l'esportazione **GPX** per
   ciclocomputer e altre app (sola andata: il GPX non conserva indicazioni e linee percorse).
-- Naviga con GPS, distanza e tempo residui, avviso di fuori-percorso e **ricalcolo automatico**.
+- Naviga con GPS, distanza e tempo residui, avviso di fuori-percorso e **ricalcolo automatico**:
+  - il segno sta sul percorso solo quando ci si è davvero; appena ci si allontana mostra la
+    posizione del GPS, e la mappa segue il **verso di marcia**, non quello del tracciato;
+  - se si procede nel verso opposto lo dice («Inverti la marcia»); a chi prosegue comunque
+    cerca una strada in avanti, e più si insiste meno propone di tornare indietro. Se in
+    avanti la rete non porta a destinazione, l’unica proposta resta l’inversione;
+  - la strada già percorsa si attenua; spostando la mappa con le dita smette di inseguire la
+    posizione finché non si tocca **Ricentra**.
 - **Ti mostra come un ciclista che pedala**, non come un pallino: il segno della posizione e'
   un'icona disegnata su canvas e animata fotogramma per fotogramma, orientata secondo la
-  direzione del tratto che stai percorrendo. La cadenza della pedalata segue la velocita'
+  direzione in cui ti muovi. La cadenza della pedalata segue la velocita'
   letta dal GPS e da fermo si ferma — anche per non tenere sveglia la mappa a un semaforo.
   Chi ha chiesto meno animazioni al sistema riceve la stessa icona, immobile.
 - **Legge le indicazioni ad alta voce**, come un navigatore: ogni manovra viene annunciata
@@ -82,13 +89,17 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
   «Ora, gira a destra» a 60 m — piu' partenza, arrivo, fuori-percorso e ricalcolo. Due
   manovre a ridosso l'una dell'altra si dicono in una frase sola («gira a destra, poi
   subito a sinistra»), perche' fra le due non ci sarebbe il tempo di pronunciare due
-  annunci. Le distanze annunciate sono arrotondate a cifre tonde: il GPS dice 287 metri, ma
+  annunci. Andando più veloci gli annunci si anticipano: conta il tempo che resta, non i metri.
+  Una linea che si interrompe a un incrocio e riprende subito dopo non viene riannunciata.
+  Le distanze annunciate sono arrotondate a cifre tonde: il GPS dice 287 metri, ma
   nessuno decide su quel numero. La voce è **registrata**, uguale su ogni telefono: circa 2.900
   frammenti (manovre, distanze, linee, nomi delle vie) letti dalla voce italiana «Nicola» del
   modello neurale libero [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) e montati al
   momento. Scegliendo un percorso si scaricano solo i suoi (qualche centinaio di kB, con il risparmio
-  dati attivo solo all'avvio della guida) e restano disponibili fuori rete. Se una frase non si può montare
-  o non arriva in tempo la legge la sintesi del dispositivo. Il nome della destinazione resta
+  dati attivo solo all'avvio della guida) e restano disponibili fuori rete, insieme alle svolte che
+  un ricalcolo può richiedere; i cambi di linea si aggiungono a guida avviata (circa 1,4 MB, non con il
+  risparmio dati). Se manca solo il nome di una via la voce dice la manovra senza; se una frase non si
+  può montare o non arriva in tempo la legge la sintesi del dispositivo. Il nome della destinazione resta
   scritto sullo schermo: la voce dice «a destinazione». Si zittisce con un tocco e la scelta
   resta memorizzata. Nessuna chiave, nessun testo fuori dal telefono. Se cambiano le vie o le
   frasi, gli audio si rigenerano con `scripts/build-voice.py`; un test segnala quelli mancanti.
@@ -232,7 +243,7 @@ src/
   features/network/      schema della rete, legenda, indice e schede delle linee
   components/            Layout, Map, Poi, Search, Routing, Navigation, Weather, UI
   pages/                 Percorso, Dettaglio linea, Servizi, Progetto, Privacy
-  services/              routing/, geocoding/, data.ts, itinerary.ts,
+  services/              routing/, guidance/ (posizione sul percorso, verso, ricalcolo), geocoding/, data.ts, itinerary.ts,
                          voice.ts, voiceGuidance.ts, tripSummary.ts
   hooks/                 useLocation, useNavigation, useGeocoding, useWakeLock,
                          useVoiceGuidance
@@ -242,7 +253,7 @@ src/
   styles/                un foglio per area, sopra i valori comuni di tokens.css
   utils/                 geometria e formattazione
 tests/                   data/, routing/, utils/, geocoding/, navigation/, network/,
-                         meteo/, gita/, segnalazioni/
+                         guidance/ (viaggi interi simulati secondo per secondo), meteo/, gita/, segnalazioni/
 ```
 
 ## 4. I dati GIS di partenza
@@ -794,11 +805,16 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 | `VITE_BUSY_ROAD_ESCAPE_METERS` | 150 | entro questo raggio dai capi del viaggio la statale resta percorribile |
 | `VITE_BUSY_ROAD_ESCAPE_MAX_METERS` | 2500 | margine massimo, per i punti che non hanno nessun altro sbocco |
 | `VITE_REROUTE_DISTANCE_THRESHOLD` | 45 | metri di scostamento prima del ricalcolo |
-| `VITE_REROUTE_DEBOUNCE_MS` | 4000 | attesa prima di ricalcolare |
-| `VITE_REROUTE_COOLDOWN_MS` | 8000 | attesa minima fra due ricalcoli consecutivi |
+| `VITE_REROUTE_DEBOUNCE_MS` | 2500 | attesa prima di ricalcolare |
+| `VITE_REROUTE_COOLDOWN_MS` | 5000 | attesa minima fra due ricalcoli consecutivi |
+| `VITE_SNAP_TO_ROUTE_METERS` | 20 | entro questa distanza il segno sta sul percorso, oltre sta dove dice il GPS |
+| `VITE_WRONG_WAY_MS` / `VITE_WRONG_WAY_METERS` | 3000 / 20 | tempo e metri in senso opposto prima di dirlo |
+| `VITE_WRONG_WAY_REROUTE_METERS` | 80 | metri in senso opposto prima di cercare una strada in avanti |
+| `VITE_TURN_BACK_PENALTY` | 150 | secondi che un’inversione deve far risparmiare per essere proposta; raddoppiano se ignorata |
 | `VITE_VOICE_FAR_METERS` | 600 | primo avviso, dato solo sui tratti lunghi |
 | `VITE_VOICE_PREPARE_METERS` | 300 | distanza a cui la voce annuncia la manovra in anticipo |
 | `VITE_VOICE_NOW_METERS` | 60 | distanza a cui la voce annuncia la manovra da fare ora |
+| `VITE_VOICE_PREPARE_SECONDS` / `VITE_VOICE_NOW_SECONDS` | 25 / 5 | anticipo in secondi, quando a velocità più alta supera i metri |
 | `VITE_VOICE_CHAIN_METERS` | 120 | sotto questa distanza due manovre si annunciano in una frase sola |
 | `VITE_WALK_ROUTING_URL` | Valhalla OSM | rete pedonale per i tratti a piedi; vuoto = solo offline |
 | `VITE_WALK_ROUTING_TIMEOUT_MS` | 6000 | oltre questa attesa si tiene il tratto in linea d’aria |

@@ -132,6 +132,14 @@ interface AppState {
    * tratti a piedi di quello calcolato all'inizio.
    */
   replaceRoutes: (routes: Route[], selectedId?: string | null) => void;
+  /**
+   * Sostituisce il percorso durante la guida. Ogni ricalcolo ha un id suo,
+   * perche' annunci e avanzamento ripartano da capo, e non passa dalla
+   * rifinitura: chi pedala non deve vederlo cambiare di nuovo un attimo dopo.
+   */
+  applyReroute: (route: Route) => Route;
+  /** Da qui in poi una rifinitura in arrivo non cambia piu' il percorso. */
+  holdRoutes: () => void;
   selectRoute: (id: string | null) => void;
   clearRoutes: () => void;
   /**
@@ -315,6 +323,17 @@ export const useAppStore = create<AppState>((set, get) => ({
         };
       });
     });
+  },
+
+  applyReroute(route) {
+    refineToken += 1;
+    const rerouted: Route = { ...route, id: `${route.id}@${refineToken}` };
+    set({ routes: [rerouted], selectedRouteId: rerouted.id });
+    return rerouted;
+  },
+
+  holdRoutes() {
+    refineToken += 1;
   },
 
   selectRoute(id) {

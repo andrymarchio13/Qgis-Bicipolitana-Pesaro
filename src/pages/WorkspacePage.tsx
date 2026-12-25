@@ -19,6 +19,7 @@ import { useVoicePreload } from '../hooks/useVoiceGuidance';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { unlockSpeech } from '../services/voice';
 import { useAppStore, useSelectedRoute } from '../store/useAppStore';
+import type { Departure } from '../services/routing/departure';
 import type { LngLat, Poi } from '../types';
 import { boundsOf } from '../utils/geo';
 import { LineDetailPage } from './LineDetailPage';
@@ -73,7 +74,7 @@ function useGuidance(isNavigating: boolean) {
   const location = useLocation();
   const router = useAppStore((s) => s.router);
   const destination = useAppStore((s) => s.destination);
-  const replaceRoutes = useAppStore((s) => s.replaceRoutes);
+  const applyReroute = useAppStore((s) => s.applyReroute);
   const selectedRoute = useSelectedRoute();
 
   // Il tracciamento GPS resta acceso solo durante la navigazione.
@@ -93,7 +94,7 @@ function useGuidance(isNavigating: boolean) {
   const latest = useRef({ position: location.position, route: selectedRoute });
   latest.current = { position: location.position, route: selectedRoute };
 
-  const onReroute = useCallback(async () => {
+  const onReroute = useCallback((departure?: Departure) => {
     const { position, route } = latest.current;
     if (!position || !route || !router || !destination) return null;
     const next = router.reroute(
@@ -101,12 +102,10 @@ function useGuidance(isNavigating: boolean) {
       [destination.lng, destination.lat],
       route.profile,
       destination.label,
+      departure,
     );
-    // Passa dallo store, cosi' anche il percorso ricalcolato riceve la
-    // rifinitura dei tratti a piedi sulle strade reali.
-    if (next) replaceRoutes([next], next.id);
-    return next;
-  }, [router, destination, replaceRoutes]);
+    return next ? applyReroute(next) : null;
+  }, [router, destination, applyReroute]);
 
   const navigation = useNavigation({
     route: selectedRoute,
@@ -123,7 +122,8 @@ export default function WorkspacePage({ view }: { view: WorkspaceView }): JSX.El
   const navigate = useNavigate();
   const {
     phase, error, data, routes, pickingMode, destination, reports,
-    init, prepareRouting, setOrigin, setDestination, setPickingMode, selectRoute, removeReport,
+    init, prepareRouting, setOrigin, setDestination, setPickingMode, selectRoute, holdRoutes,
+    removeReport,
   } = useAppStore();
   const selectedRoute = useSelectedRoute();
   const [isNavigating, setNavigating] = useState(false);
@@ -204,6 +204,7 @@ export default function WorkspacePage({ view }: { view: WorkspaceView }): JSX.El
     // permesso di parlare.
     unlockSpeech();
     selectRoute(selectedRoute.id);
+    holdRoutes();
     setNavigating(true);
   };
 

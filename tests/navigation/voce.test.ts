@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { pickItalianVoice, speakableText, spokenDistance } from '../../src/services/voice';
-import { announcementFor, type GuidanceInput } from '../../src/services/voiceGuidance';
+import { announcementDistances,
+  announcementFor, type GuidanceInput } from '../../src/services/voiceGuidance';
 import type { Route, RouteInstruction } from '../../src/types';
 
 // ---------------------------------------------------------------------------
@@ -303,5 +304,28 @@ describe('manovre a ridosso l’una dell’altra', () => {
       input({ distanceToManeuver: 250, nextInstruction: seguente(1400) }),
     );
     expect(annuncio?.text).toBe('Tra 250 metri, gira a destra su Viale Trieste.');
+  });
+});
+
+describe('annunci in viaggio', () => {
+  it('invita a invertire la marcia invece di annunciare manovre alle spalle', () => {
+    const annuncio = announcementFor(input({ wrongWay: true, rerouting: true, distanceToManeuver: 40 }));
+    expect(annuncio?.kind).toBe('turn-back');
+    expect(annuncio?.text).toBe('Inverti la marcia appena puoi.');
+  });
+
+  it('tace finché non sa in che punto del nuovo percorso ci si trova', () => {
+    expect(announcementFor(input({ settling: true, distanceToManeuver: 40 }))).toBeNull();
+  });
+
+  it('prima di partire non dice di invertire', () => {
+    expect(announcementFor(input({ wrongWay: true, started: false }))?.kind).toBe('start');
+  });
+
+  it('più si va veloci, prima annuncia', () => {
+    expect(announcementDistances(null)).toEqual({ now: 60, prepare: 300 });
+    expect(announcementDistances(4.5)).toEqual({ now: 60, prepare: 300 });
+    expect(announcementDistances(15)).toEqual({ now: 75, prepare: 375 });
+    expect(announcementDistances(60)).toEqual({ now: 90, prepare: 500 });
   });
 });

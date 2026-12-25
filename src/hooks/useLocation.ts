@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { GPS_MAX_ACCEPTABLE_ACCURACY_METERS } from '../config';
+import { nextMotion, type Motion } from '../services/guidance/motion';
 import { haversine } from '../utils/geo';
 
 export type GeolocationStatus =
@@ -21,6 +22,10 @@ export interface UserPosition {
   lng: number;
   lat: number;
   accuracy: number;
+  /**
+   * Direzione di marcia in gradi. Quando il dispositivo non la dichiara si
+   * ricava dallo spostamento; da fermi resta l'ultima conosciuta.
+   */
   heading: number | null;
   /**
    * Velocita' in m/s. Molti dispositivi non la riportano — quasi nessun
@@ -77,7 +82,12 @@ export function derivedSpeed(previous: UserPosition | null, next: UserPosition):
   return speed > MAX_PLAUSIBLE_SPEED ? previous.speed : speed;
 }
 
-function toPosition(raw: GeolocationPosition, previous: UserPosition | null): UserPosition {
+interface Fix {
+  position: UserPosition;
+  motion: Motion;
+}
+
+function toFix(raw: GeolocationPosition, previous: Fix | null): Fix {
   const accuracy = raw.coords.accuracy ?? Number.POSITIVE_INFINITY;
   const position: UserPosition = {
     lng: raw.coords.longitude,
@@ -88,8 +98,14 @@ function toPosition(raw: GeolocationPosition, previous: UserPosition | null): Us
     timestamp: raw.timestamp,
     imprecise: accuracy > GPS_MAX_ACCEPTABLE_ACCURACY_METERS,
   };
-  if (position.speed === null) position.speed = derivedSpeed(previous, position);
-  return position;
+  const motion = nextMotion(previous?.motion ?? null, position);
+  // Fra due punti ravvicinati lo spostamento puo' sparire nell'incertezza:
+  // quello misurato su piu' metri dice che ci si sta muovendo.
+  const derived = derivedSpeed(previous?.position ?? null, position);
+  const speed =
+    position.speed ??
+    (derived === null ? motion.speed : Math.max(derived, motion.speed ?? 0));
+  return { position: { ...position, heading: motion.heading, speed }, motion };
 }
 
 export function useLocation(): UseLocationResult {
@@ -105,7 +121,7 @@ export function useLocation(): UseLocationResult {
    * serve dentro le funzioni di richiamo del GPS, che vengono registrate una
    * volta sola e vedrebbero per sempre il valore del primo render.
    */
-  const lastPosition = useRef<UserPosition | null>(null);
+  const lastFix = useRef<Fix | null>(null);
 
   const locate = useCallback(async (): Promise<UserPosition | null> => {
     if (!supported) return null;
@@ -114,8 +130,8 @@ export function useLocation(): UseLocationResult {
     return new Promise((resolve) => {
       navigator.geolocation.getCurrentPosition(
         (raw) => {
-          const next = toPosition(raw, lastPosition.current);
-          lastPosition.current = next;
+          lastFix.current = toFix(raw, lastFix.current);
+          const next = lastFix.current.position;
           setPosition(next);
           setStatus('idle');
           if (next.imprecise) {
@@ -140,9 +156,8 @@ export function useLocation(): UseLocationResult {
     setStatus('watching');
     watchId.current = navigator.geolocation.watchPosition(
       (raw) => {
-        const next = toPosition(raw, lastPosition.current);
-        lastPosition.current = next;
-        setPosition(next);
+        lastFix.current = toFix(raw, lastFix.current);
+        setPosition(lastFix.current.position);
         setMessage(null);
       },
       (error) => {

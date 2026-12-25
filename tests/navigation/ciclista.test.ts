@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createCyclistMarker } from '../../src/components/Map/cyclistMarker';
+import { createCyclistMarker, CYCLIST_SIZE } from '../../src/components/Map/cyclistMarker';
 
 /** Canvas finto: registra le chiamate senza disegnare nulla davvero. */
 function installCanvas({ withContext = true }: { withContext?: boolean } = {}): void {
@@ -17,6 +17,7 @@ function installCanvas({ withContext = true }: { withContext?: boolean } = {}): 
     save: vi.fn(),
     restore: vi.fn(),
     translate: vi.fn(),
+    scale: vi.fn(),
     rotate: vi.fn(),
     beginPath: vi.fn(),
     closePath: vi.fn(),
@@ -61,7 +62,7 @@ describe('ciclista animato', () => {
     // Il primo `render` deve dichiarare l'immagine cambiata, altrimenti la
     // mappa mostrerebbe una trama vuota.
     expect(marker?.render()).toBe(true);
-    expect(marker?.data.length).toBe(96 * 96 * 4);
+    expect(marker?.data.length).toBe(CYCLIST_SIZE * CYCLIST_SIZE * 4);
   });
 
   it('da fermo smette di chiedere fotogrammi, per non consumare batteria', () => {

@@ -6,6 +6,7 @@
  */
 import { useMemo } from 'react';
 
+import type { IconName } from '../../config/icons';
 import { formatInstruction, maneuverIcon } from '../../services/routing/instructions';
 import { buildTripSummary } from '../../services/tripSummary';
 import type { Line, Route, RouteInstruction } from '../../types';
@@ -29,6 +30,59 @@ export interface NavigationScreenProps {
   onExit: () => void;
 }
 
+interface Banner {
+  title: string | null;
+  text: string;
+  icon: IconName;
+}
+
+/** Sotto questi metri la manovra e' adesso: una distanza non serve piu'. */
+const HERE_METERS = 15;
+
+/**
+ * Cosa scrivere in alto. Fuori percorso la manovra successiva non vale piu':
+ * lasciarla scritta farebbe seguire un'indicazione sbagliata.
+ */
+function bannerFor(
+  navigation: UseNavigationResult,
+  instruction: RouteInstruction | null,
+): Banner {
+  if (navigation.arrived) {
+    return { title: null, text: 'Sei arrivato a destinazione', icon: 'flag' };
+  }
+  if (navigation.lost) {
+    return {
+      title: 'Fuori percorso',
+      text: 'Da qui non trovo una strada: torna verso la linea sulla mappa',
+      icon: 'warning',
+    };
+  }
+  if (navigation.offRoute || navigation.rerouting) {
+    return { title: 'Fuori percorso', text: 'Cerco una nuova strada', icon: 'refresh' };
+  }
+  if (navigation.wrongWay) {
+    return { title: 'Inverti la marcia', text: 'Appena puoi farlo in sicurezza', icon: 'uturn' };
+  }
+  if (!instruction || instruction.type === 'arrive') {
+    return {
+      title: `Ancora ${formatDistance(navigation.remainingMeters)}`,
+      text: instruction?.text ?? 'Prosegui lungo il percorso',
+      icon: instruction ? maneuverIcon(instruction) : 'arrow-up',
+    };
+  }
+  const isHere = navigation.distanceToManeuver < HERE_METERS;
+  return {
+    title: isHere ? 'Ora' : `Tra ${formatDistance(navigation.distanceToManeuver)}`,
+    text: instruction.text,
+    icon: maneuverIcon(instruction),
+  };
+}
+
+const weakSignal = (position: UserPosition | null): string | null =>
+  position?.imprecise && Number.isFinite(position.accuracy)
+    ? `Segnale GPS debole: posizione precisa entro ${Math.round(position.accuracy)} m.`
+    : null;
+
 export function NavigationScreen({
   route,
   navigation,
@@ -47,7 +101,8 @@ export function NavigationScreen({
   const followingInstruction = instruction
     ? (route.instructions[instruction.index + 1] ?? null)
     : null;
-  const activeLineId = navigation.currentInstruction?.lineId ?? null;
+  const isOnTrack = !navigation.offRoute && !navigation.wrongWay;
+  const activeLineId = isOnTrack ? (navigation.currentInstruction?.lineId ?? null) : null;
   const activeLine = activeLineId ? lines.get(activeLineId) : undefined;
 
   /*
@@ -62,35 +117,29 @@ export function NavigationScreen({
 
   const voice = useVoiceGuidance({
     route,
+    lines,
     instruction,
     nextInstruction: followingInstruction,
     summary,
     distanceToManeuver: navigation.distanceToManeuver,
     remainingMeters: navigation.remainingMeters,
     arrived: navigation.arrived,
-    offRoute: navigation.offRoute,
-    rerouting: navigation.rerouting,
+    lost: navigation.lost,
+    settling: navigation.settling,
+    wrongWay: navigation.wrongWay,
+    speed: position?.speed ?? null,
     active: navigation.active,
   });
 
+  const banner = bannerFor(navigation, instruction);
+  const signal = gpsMessage ?? weakSignal(position);
+
   return (
     <div className="nav-screen">
-      <div className="nav-screen__banner">
+      <div className={`nav-screen__banner${isOnTrack ? '' : ' nav-screen__banner--alert'}`}>
         <div className="nav-screen__text">
-          {navigation.arrived ? (
-            <div className="nav-screen__instruction">Sei arrivato a destinazione</div>
-          ) : (
-            <>
-              <div className="nav-screen__distance">
-                {instruction && instruction.type !== 'arrive'
-                  ? `Tra ${formatDistance(navigation.distanceToManeuver)}`
-                  : `Ancora ${formatDistance(navigation.remainingMeters)}`}
-              </div>
-              <div className="nav-screen__instruction">
-                {instruction ? instruction.text : 'Prosegui lungo il percorso'}
-              </div>
-            </>
-          )}
+          {banner.title ? <div className="nav-screen__distance">{banner.title}</div> : null}
+          <div className="nav-screen__instruction">{banner.text}</div>
         </div>
 
         {voice.supported ? (
@@ -109,7 +158,7 @@ export function NavigationScreen({
         ) : null}
 
         <div className="nav-screen__arrow" aria-hidden="true">
-          <Icon name={instruction ? maneuverIcon(instruction) : 'arrow-up'} size={52} />
+          <Icon name={banner.icon} size={52} />
         </div>
       </div>
 
@@ -126,39 +175,28 @@ export function NavigationScreen({
         <MapView
           route={route}
           userPosition={position}
-          snappedPosition={navigation.snappedPosition}
+          displayPosition={navigation.displayPosition}
+          traveledMeters={navigation.traveledMeters}
           showOrigin={false}
           followUser
-          bearing={navigation.courseDegrees ?? position?.heading ?? null}
+          bearing={navigation.courseDegrees}
           cyclist
           course={navigation.courseDegrees}
           speed={position?.speed ?? null}
           interactive
         />
 
-        {(navigation.offRoute || navigation.rerouting || gpsMessage) && (
+        {signal ? (
           <div className="nav-screen__alerts">
-            {navigation.rerouting ? (
-              <Notice variant="info" icon="refresh">
-                Ricalcolo del percorso in corso…
-              </Notice>
-            ) : navigation.offRoute ? (
-              <Notice variant="warning">
-                Stai uscendo dal percorso ({formatDistance(navigation.offRouteMeters)} di scostamento).
-                Il ricalcolo parte automaticamente se continui su questa strada.
-              </Notice>
-            ) : gpsMessage ? (
-              <Notice variant="warning" icon="satellite">
-                {gpsMessage}
-              </Notice>
-            ) : null}
+            <Notice variant="warning" icon="satellite">
+              {signal}
+            </Notice>
           </div>
-        )}
+        ) : null}
         {/*
           Il meteo serve soprattutto qui: mentre si pedala si vuole sapere se
           sta arrivando la pioggia. Sta in basso a sinistra per non finire
-          sotto gli avvisi di fuori-percorso, che occupano tutta la fascia
-          alta.
+          sotto l'avviso sul segnale GPS.
         */}
         <WeatherBadge placement="nav" />
       </div>

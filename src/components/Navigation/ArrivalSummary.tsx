@@ -77,7 +77,9 @@ export function ArrivalSummary({
         <Tile
           order={0}
           value={formatDistance(summary.distanceMeters)}
-          label={summary.complete ? 'percorsi' : 'percorsi in navigazione'}
+          label={
+            summary.complete || summary.hasRerouted ? 'percorsi' : 'percorsi in navigazione'
+          }
         />
         <Tile order={1} value={formatDuration(summary.elapsedSeconds)} label="di viaggio" />
         <Tile
@@ -107,8 +109,9 @@ export function ArrivalSummary({
         ) : (
           <p className="arrival__row" style={{ '--i': 4 } as CSSProperties}>
             <Icon name="info" />
-            La navigazione non ha coperto l’intero percorso: il riepilogo
-            racconta solo il tratto navigato.
+            {summary.hasRerouted
+              ? 'Il percorso è cambiato durante il viaggio: distanza e tempo sono quelli misurati, senza confronto con la stima iniziale.'
+              : 'La navigazione non ha coperto l’intero percorso: il riepilogo racconta solo il tratto navigato.'}
           </p>
         )}
 

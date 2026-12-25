@@ -10,24 +10,33 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { VOICE_REPEAT_MS } from '../config';
 import type { TripSummary } from '../services/tripSummary';
 import { isSpeechSupported, NavigationVoice } from '../services/voice';
 import { preloadPhrases } from '../services/recordedVoice';
-import { announcementFor, phrasesFor } from '../services/voiceGuidance';
-import type { Route, RouteInstruction } from '../types';
+import { lineTexts } from '../services/routing/instructions';
+import { announcementFor, phrasesFor, reroutePhrases } from '../services/voiceGuidance';
+import type { Line, Route, RouteInstruction } from '../types';
 
 const STORAGE_KEY = 'bicipolitana:voce';
+const NEVER_SAID = { reroute: 0, turnBack: 0 };
 
 export interface UseVoiceGuidanceOptions {
   route: Route | null;
+  /** Le linee della rete: un ricalcolo puo' passare su ognuna. */
+  lines: Map<string, Line>;
   instruction: RouteInstruction | null;
   /** La manovra dopo quella in arrivo: se e' a ridosso si annunciano insieme. */
   nextInstruction?: RouteInstruction | null;
   distanceToManeuver: number;
   remainingMeters: number;
   arrived: boolean;
-  offRoute: boolean;
-  rerouting: boolean;
+  /** true se ci si e' allontanati e non si trova un altro percorso. */
+  lost: boolean;
+  settling: boolean;
+  wrongWay: boolean;
+  /** Velocita' in m/s, o null se sconosciuta. */
+  speed: number | null;
   /** Il viaggio misurato, per il riepilogo detto all'arrivo. */
   summary?: TripSummary | null;
   /** true solo mentre la navigazione e' in corso. */
@@ -68,15 +77,30 @@ export function useVoicePreload(
   }, [enabled, route, isNeeded]);
 }
 
+/**
+ * Partiti, si mettono da parte anche i cambi di linea di un eventuale
+ * ricalcolo. Pesano piu' delle svolte: con il risparmio dati si scaricano solo
+ * quando servono.
+ */
+function useLinePreload(lines: Map<string, Line>, isGuiding: boolean): void {
+  useEffect(() => {
+    if (!isGuiding) return;
+    void preloadPhrases(reroutePhrases([...lines.values()].flatMap(lineTexts)));
+  }, [lines, isGuiding]);
+}
+
 export function useVoiceGuidance({
   route,
+  lines,
   instruction,
   nextInstruction = null,
   distanceToManeuver,
   remainingMeters,
   arrived,
-  offRoute,
-  rerouting,
+  lost,
+  settling,
+  wrongWay,
+  speed,
   summary = null,
   active,
 }: UseVoiceGuidanceOptions): UseVoiceGuidanceResult {
@@ -86,6 +110,10 @@ export function useVoiceGuidance({
   const voice = useRef<NavigationVoice | null>(null);
   const spoken = useRef<Set<string>>(new Set());
   const started = useRef(false);
+  /** true dal ricalcolo finche' non lo si e' detto. */
+  const hasNewRoute = useRef(false);
+  /** Istante dell'ultimo ricalcolo, o invito a invertire, detto ad alta voce. */
+  const saidAt = useRef<{ reroute: number; turnBack: number }>(NEVER_SAID);
 
   // L'altoparlante vive quanto il componente: costruirlo a ogni render
   // riaggancerebbe l'ascolto dell'elenco delle voci a ogni punto GPS.
@@ -102,15 +130,17 @@ export function useVoiceGuidance({
   /*
    * Ogni percorso ha i suoi annunci. Dopo un ricalcolo le manovre sono altre,
    * e quelle gia' lette non devono zittire le nuove che hanno lo stesso
-   * numero d'ordine.
+   * numero d'ordine. Il viaggio pero' e' lo stesso: non si riparte da capo.
    */
   useEffect(() => {
     spoken.current.clear();
-    started.current = false;
+    hasNewRoute.current =
+      started.current && Date.now() - saidAt.current.reroute >= VOICE_REPEAT_MS;
   }, [route?.id]);
 
   // Vale anche per il percorso nuovo di un ricalcolo.
   useVoicePreload(route, enabled, true);
+  useLinePreload(lines, active && enabled);
 
   // Uscendo dalla navigazione la voce tace subito, senza finire la frase.
   useEffect(() => {
@@ -118,6 +148,8 @@ export function useVoiceGuidance({
     voice.current?.cancel();
     spoken.current.clear();
     started.current = false;
+    hasNewRoute.current = false;
+    saidAt.current = NEVER_SAID;
   }, [active]);
 
   useEffect(() => {
@@ -131,14 +163,30 @@ export function useVoiceGuidance({
       distanceToManeuver,
       remainingMeters,
       arrived,
-      offRoute,
-      rerouting,
+      offRoute: lost,
+      rerouting: hasNewRoute.current,
+      settling,
+      wrongWay,
+      speed,
       started: started.current,
     });
-    if (!announcement || spoken.current.has(announcement.key)) return;
+    if (!announcement) return;
+
+    const now = Date.now();
+    if (announcement.kind === 'turn-back') {
+      // Resta vero finche' non si gira: si ripete, ma senza insistere.
+      if (now - saidAt.current.turnBack < VOICE_REPEAT_MS) return;
+      saidAt.current = { ...saidAt.current, turnBack: now };
+    } else if (spoken.current.has(announcement.key)) {
+      return;
+    }
 
     spoken.current.add(announcement.key);
     if (announcement.kind === 'start') started.current = true;
+    if (announcement.kind === 'reroute') {
+      hasNewRoute.current = false;
+      saidAt.current = { ...saidAt.current, reroute: now };
+    }
 
     /*
      * Un annuncio ravvicinato tronca quello in anticipo: se «Tra 300 metri,
@@ -158,8 +206,10 @@ export function useVoiceGuidance({
     distanceToManeuver,
     remainingMeters,
     arrived,
-    offRoute,
-    rerouting,
+    lost,
+    settling,
+    wrongWay,
+    speed,
   ]);
 
   const toggle = useCallback(() => {

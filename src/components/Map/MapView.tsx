@@ -29,6 +29,9 @@ import type { UserPosition } from '../../hooks/useLocation';
 import type { CyclistMarker } from './cyclistMarker';
 import { iconIdFor, registerIcons, reportIconIdFor } from './mapIcons';
 import { EMPTY_FC, LINE_LAYERS, SOURCE, installLayers } from './mapLayers';
+import { routeFeatures } from './routeFeatures';
+import { useFollowCamera } from './useFollowCamera';
+import { Icon } from '../UI';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -36,8 +39,10 @@ export interface MapViewProps {
   route: Route | null;
   otherRoutes?: Route[];
   userPosition?: UserPosition | null;
-  /** Posizione agganciata al percorso durante la navigazione. */
-  snappedPosition?: LngLat | null;
+  /** Dove disegnare chi pedala, se diverso dal punto letto dal GPS. */
+  displayPosition?: LngLat | null;
+  /** Metri di percorso gia' fatti: quel tratto si disegna attenuato. */
+  traveledMeters?: number;
   /**
    * Pallino del punto di partenza. In navigazione va spento: la partenza
    * coincide con la posizione dell'utente, e disegnarli entrambi mostrerebbe
@@ -120,7 +125,8 @@ export function MapView({
   route,
   otherRoutes = [],
   userPosition,
-  snappedPosition,
+  displayPosition,
+  traveledMeters = 0,
   showOrigin = true,
   followUser = false,
   bearing = null,
@@ -458,29 +464,17 @@ export function MapView({
           })),
       });
 
-      setData(SOURCE.route, {
-        type: 'FeatureCollection',
-        features: route
-          ? route.segments.map((segment, i) => ({
-              type: 'Feature' as const,
-              properties: {
-                color: segment.color,
-                lineId: segment.lineId,
-                mode: segment.kind,
-                // Un collegamento fuori rete lungo chilometri si pedala, e la
-                // mappa deve dirlo: con il punteggiato del cammino sembrava
-                // una camminata di due ore.
-                transport: segment.transport ?? 'piedi',
-                index: i,
-              },
-              geometry: { type: 'LineString' as const, coordinates: segment.coordinates },
-            }))
-          : [],
-      });
     };
     if (ready.current) apply();
     else map.current.once('load', apply);
   }, [route, otherRoutes, setData]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const { ahead, done } = routeFeatures(route, traveledMeters);
+    setData(SOURCE.route, ahead);
+    setData(SOURCE.done, done);
+  }, [route, traveledMeters, isLoaded, setData]);
 
   /*
    * Messa in evidenza del percorso consigliato.
@@ -609,10 +603,13 @@ export function MapView({
   }, [origin, destination, showOrigin, setData]);
 
   // Posizione utente
+  const point = useMemo<LngLat | null>(
+    () => displayPosition ?? (userPosition ? [userPosition.lng, userPosition.lat] : null),
+    [displayPosition, userPosition],
+  );
   useEffect(() => {
     if (!map.current) return;
     const apply = (): void => {
-      const point = snappedPosition ?? (userPosition ? [userPosition.lng, userPosition.lat] : null);
       if (!point) {
         setData(SOURCE.user, EMPTY_FC);
         return;
@@ -636,7 +633,7 @@ export function MapView({
     };
     if (ready.current) apply();
     else map.current.once('load', apply);
-  }, [userPosition, snappedPosition, cyclist, course, setData]);
+  }, [point, cyclist, course, setData]);
 
   // La pedalata segue la velocita' reale: da fermi il ciclista non pedala.
   useEffect(() => {
@@ -652,20 +649,11 @@ export function MapView({
     map.current?.fitBounds(fitTo, { maxZoom: 16, duration: 600 });
   }, [fitTo, viewportPadding, isLoaded]);
 
-  // Modalità inseguimento (navigazione)
-  useEffect(() => {
-    const instance = map.current;
-    if (!instance || !followUser) return;
-    const point = snappedPosition ?? (userPosition ? [userPosition.lng, userPosition.lat] : null);
-    if (!point) return;
-    instance.easeTo({
-      center: point as [number, number],
-      zoom: Math.max(instance.getZoom(), 16.5),
-      bearing: bearing ?? instance.getBearing(),
-      pitch: 45,
-      duration: 700,
-    });
-  }, [followUser, userPosition, snappedPosition, bearing]);
+  const { isFollowing, recenter } = useFollowCamera(map, isLoaded, {
+    enabled: followUser,
+    point,
+    bearing,
+  });
 
   useEffect(
     () => () => {
@@ -674,5 +662,20 @@ export function MapView({
     [],
   );
 
-  return <div ref={container} className="map-root" role="application" aria-label="Mappa della Bicipolitana di Pesaro" />;
+  return (
+    <>
+      <div
+        ref={container}
+        className="map-root"
+        role="application"
+        aria-label="Mappa della Bicipolitana di Pesaro"
+      />
+      {followUser && !isFollowing ? (
+        <button type="button" className="btn btn--sm map-recenter" onClick={recenter}>
+          <Icon name="locate" size={20} />
+          Ricentra
+        </button>
+      ) : null}
+    </>
+  );
 }

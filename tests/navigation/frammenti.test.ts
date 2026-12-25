@@ -10,7 +10,9 @@ import {
   withoutDestinationName,
   type ClipIndex,
 } from '../../src/services/voiceClips';
-import { phrasesFor } from '../../src/services/voiceGuidance';
+import { linesFile } from '../helpers';
+import { lineTexts, turnTexts } from '../../src/services/routing/instructions';
+import { phrasesFor, reroutePhrases } from '../../src/services/voiceGuidance';
 import type { Route } from '../../src/types';
 
 const leggi = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
@@ -129,6 +131,32 @@ describe('copertura della voce registrata', () => {
     const frasi = phrasesFor(route);
     expect(frasi.length).toBeGreaterThan(20);
     expect(mancanti(frasi)).toEqual([]);
+  });
+
+  it('copre ogni manovra che un ricalcolo può richiedere', () => {
+    const linee = linesFile().lines.flatMap(lineTexts);
+    expect(linee).toHaveLength(linesFile().lines.length * 3);
+    expect(mancanti(reroutePhrases([...turnTexts(), ...linee]))).toEqual([]);
+  });
+
+  it('fuori rete ha già gli audio di ogni manovra di un ricalcolo', () => {
+    const manovre = [...turnTexts(), ...linesFile().lines.flatMap(lineTexts)].map(
+      (testo) => testo.charAt(0).toLowerCase() + testo.slice(1),
+    );
+    const audio = (frasi: string[]): string[] =>
+      frasi.flatMap((frase) => (splitIntoClips(frase, indice) ?? []).map((clip) => clip.id));
+    const partenza = { id: 'x', distanceMeters: 1600, instructions: [] } as unknown as Route;
+    const scaricati = new Set(audio([...phrasesFor(partenza), ...reroutePhrases(manovre)]));
+
+    const possibili = manovre.flatMap((testo, i) => {
+      const dopo = manovre[(i + 1) % manovre.length];
+      return ['Ora', 'Tra 100 metri', 'Tra 600 metri'].flatMap((quando) => [
+        `${quando}, ${testo}.`,
+        `${quando}, ${testo}, poi ${dopo}.`,
+        `${quando}, ${testo}, poi subito ${dopo}.`,
+      ]);
+    });
+    expect(audio(possibili).filter((id) => !scaricati.has(id))).toEqual([]);
   });
 
   it('ha un file per ogni voce dell’indice', () => {

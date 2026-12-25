@@ -14,6 +14,9 @@
  *     tempo di accostare o di spostarsi sul lato giusto;
  *   - al momento (60 m), pochi secondi prima dell'incrocio.
  *
+ * A velocita' maggiori le ultime due distanze si allungano: conta il tempo che
+ * resta per la manovra, non i metri.
+ *
  * Con le soglie di un navigatore per auto il primo annuncio arriverebbe tre
  * incroci prima; con una soglia sola si saprebbe della svolta quando si e' gia'
  * dentro.
@@ -21,10 +24,15 @@
 import {
   VOICE_CHAIN_METERS,
   VOICE_FAR_METERS,
+  VOICE_NOW_MAX_METERS,
   VOICE_NOW_METERS,
+  VOICE_NOW_SECONDS,
+  VOICE_PREPARE_MAX_METERS,
   VOICE_PREPARE_METERS,
+  VOICE_PREPARE_SECONDS,
 } from '../config';
 import type { Route, RouteInstruction } from '../types';
+import { turnTexts } from './routing/instructions';
 import { spokenTripRecap, type TripSummary } from './tripSummary';
 import { spokenDistance } from './voice';
 
@@ -35,6 +43,7 @@ export type AnnouncementKind =
   | 'now'
   | 'arrive'
   | 'off-route'
+  | 'turn-back'
   | 'reroute';
 
 export interface Announcement {
@@ -47,6 +56,7 @@ export interface Announcement {
 const ARRIVED = 'Sei arrivato a destinazione.';
 const REROUTING = 'Ricalcolo il percorso.';
 const OFF_ROUTE = 'Sei fuori percorso.';
+const TURN_BACK = 'Inverti la marcia appena puoi.';
 /** Le distanze annunciate prima di una manovra vanno di cinquanta in cinquanta. */
 const DISTANCE_STEP_METERS = 50;
 
@@ -71,8 +81,22 @@ export function phrasesFor(route: Route): string[] {
     const text = maneuverText(instruction, route.instructions[i + 2] ?? null);
     return [`Ora, ${text}.`, `${text}.`];
   });
-  return [startText(route), OFF_ROUTE, REROUTING, ARRIVED, ...distances, ...maneuvers];
+  // Le svolte ci sono tutte: un ricalcolo puo' chiederle dove manca la rete.
+  const turns = reroutePhrases(turnTexts());
+  return [startText(route), OFF_ROUTE, TURN_BACK, REROUTING, ARRIVED, ...distances, ...maneuvers, ...turns];
 }
+
+/**
+ * Le frasi che un ricalcolo puo' richiedere: si scaricano finche' c'e' rete,
+ * perche' il percorso nuovo puo' nascere dove non ce n'e'.
+ */
+export const reroutePhrases = (maneuvers: string[]): string[] =>
+  maneuvers.map(lowerFirst).flatMap((text) => [
+    `${text}.`,
+    `${text}, poi ${text}.`,
+    `Ora, ${text}.`,
+    `Ora, ${text}, poi subito ${text}.`,
+  ]);
 
 export interface GuidanceInput {
   route: Route | null;
@@ -89,6 +113,12 @@ export interface GuidanceInput {
   arrived: boolean;
   offRoute: boolean;
   rerouting: boolean;
+  /** true se non si sa ancora in che punto del percorso ricalcolato ci si trova. */
+  settling?: boolean;
+  /** true se si procede contromano rispetto al percorso. */
+  wrongWay?: boolean;
+  /** Velocita' in m/s: piu' si va forte, prima si annuncia. */
+  speed?: number | null;
   /** true finche' l'annuncio di partenza non e' stato dato. */
   started: boolean;
   /** Il viaggio appena concluso, per il riepilogo detto all'arrivo. */
@@ -103,7 +133,8 @@ export interface GuidanceInput {
  */
 export function announcementFor(input: GuidanceInput): Announcement | null {
   const { route, instruction, distanceToManeuver, arrived, offRoute, rerouting } = input;
-  if (!route) return null;
+  // Le distanze sarebbero misurate dall'inizio del percorso, non da qui.
+  if (!route || input.settling) return null;
 
   /*
    * 1) Arrivo: chiude la navigazione, ha la precedenza su tutto. Il riepilogo
@@ -113,6 +144,11 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
   if (arrived) {
     const recap = input.summary ? spokenTripRecap(input.summary) : '';
     return { key: 'arrive', kind: 'arrive', text: recap ? `${ARRIVED} ${recap}` : ARRIVED };
+  }
+
+  // Le manovre davanti, o un ricalcolo, non servono a chi va dall'altra parte.
+  if (input.started && input.wrongWay) {
+    return { key: `turn-back:${route.id}`, kind: 'turn-back', text: TURN_BACK };
   }
 
   /*
@@ -148,7 +184,9 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
   const next = input.nextInstruction ?? null;
   const manovra = maneuverText(instruction, next);
 
-  if (distanceToManeuver <= VOICE_NOW_METERS) {
+  const { now, prepare } = announcementDistances(input.speed ?? null);
+
+  if (distanceToManeuver <= now) {
     // L'arrivo si legge com'e' scritto: "Ora, sei arrivato" direbbe due volte
     // la stessa cosa. Se pero' c'e' una manovra attaccata, la frase serve.
     const isLast = instruction.type === 'arrive' && !chainedTail(instruction, next);
@@ -156,7 +194,7 @@ export function announcementFor(input: GuidanceInput): Announcement | null {
     return { key: `now:${base}`, kind: 'now', text: `${testo}.` };
   }
 
-  if (distanceToManeuver <= VOICE_PREPARE_METERS) {
+  if (distanceToManeuver <= prepare) {
     return {
       key: `prepare:${base}`,
       kind: 'prepare',
@@ -203,6 +241,21 @@ function chainedTail(
    */
   const subito = gap <= 40 ? 'subito ' : '';
   return `, poi ${subito}${lowerFirst(nextInstruction.text)}`;
+}
+
+/** A quanti metri annunciare, dato quanto in fretta si arriva all'incrocio. */
+export function announcementDistances(speed: number | null): { now: number; prepare: number } {
+  const metersPerSecond = speed !== null && Number.isFinite(speed) ? Math.max(0, speed) : 0;
+  return {
+    now: Math.min(
+      VOICE_NOW_MAX_METERS,
+      Math.max(VOICE_NOW_METERS, metersPerSecond * VOICE_NOW_SECONDS),
+    ),
+    prepare: Math.min(
+      VOICE_PREPARE_MAX_METERS,
+      Math.max(VOICE_PREPARE_METERS, metersPerSecond * VOICE_PREPARE_SECONDS),
+    ),
+  };
 }
 
 /** Metri fra la manovra precedente e questa: la lunghezza del tratto in corso. */

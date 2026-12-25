@@ -18,6 +18,8 @@ import {
   CYCLING_SPEED_KMH,
   DEFAULT_PROFILE_ORDER,
   MAX_ROUTE_ALTERNATIVES,
+  REROUTE_ATTACH_MAX_EXTRA_SECONDS,
+  REROUTE_ATTACH_TOLERANCE_METERS,
   ROUTE_ALTERNATIVE_PENALTIES,
   ROUTE_DUPLICATE_THRESHOLD,
   ROUTE_SIMILARITY_THRESHOLD,
@@ -48,6 +50,7 @@ import { summarizeSurfaces } from '../surface';
 import { haversine, lineLength } from '../../utils/geo';
 import { findPath, type BusyRoadPolicy, type SearchStep } from './astar';
 import { attachEndpoints, isWalkEdge } from './attach';
+import { turnBackCost, type Departure } from './departure';
 import { busyRoadLabel, isBusyRoad } from './busy';
 import type { RoutingGraphIndex } from './graph';
 import { buildInstructions, buildSegments } from './instructions';
@@ -79,6 +82,10 @@ export interface RouteRequest {
    * chiede uno: cercarne altri mentre si pedala e' lavoro buttato.
    */
   maxAlternatives?: number;
+  /** Verso di marcia di chi sta gia' pedalando: serve solo al ricalcolo. */
+  departure?: Departure;
+  /** Quanto piu' lontana puo' essere un'altra strada da cui partire, in metri. */
+  originToleranceMeters?: number;
 }
 
 /** Orienta la geometria dell'arco nel verso di marcia. */
@@ -280,6 +287,17 @@ const endConnectorText = (segment: RouteSegment, destinationLabel: string | null
 const toDestination = (label: string | null): string =>
   label ? `a ${label}` : 'alla destinazione';
 
+/** «Parti sulla Linea 1» in cima al percorso, «Immettiti sulla Linea 1» dopo un raccordo. */
+const joinAfterConnector = (
+  instruction: RouteInstruction,
+): Pick<RouteInstruction, 'type' | 'text'> => ({
+  type: 'enter-line',
+  text:
+    instruction.text === 'Parti'
+      ? 'Immettiti sul percorso'
+      : instruction.text.replace(/^Parti/, 'Immettiti'),
+});
+
 /** I due collegamenti a piedi, gia' orientati nel verso di marcia. */
 interface WalkLegs {
   start: { path: LngLat[]; streetNames: string[] } | null;
@@ -345,6 +363,8 @@ function buildRoute(
   for (const instruction of cyclingInstructions) {
     instructions.push({
       ...instruction,
+      // Dopo un raccordo non si parte: si e' gia' in viaggio.
+      ...(startWalk && instruction.type === 'start' ? joinAfterConnector(instruction) : {}),
       offsetMeters: instruction.offsetMeters + startWalkMeters,
     });
   }
@@ -766,7 +786,12 @@ export class BicipolitanaRouter {
      * al primo incrocio utile, e fra piu' innesti possibili sceglie il calcolo
      * del percorso — che vede insieme il cammino e la pedalata.
      */
-    const attached = attachEndpoints(this.index, origin, destination);
+    const attached = attachEndpoints(
+      this.index,
+      origin,
+      destination,
+      request.originToleranceMeters,
+    );
     if (!attached.ok) {
       throw attached.side === 'origin'
         ? new RoutingError(
@@ -815,6 +840,9 @@ export class BicipolitanaRouter {
         penaltyFactor: penalisedEdges.size > 0 ? penaltyFactor : undefined,
         busyRoads,
         busyEscapeMeters,
+        extraCost: request.departure
+          ? turnBackCost(graph.nodes, origin, request.departure)
+          : undefined,
       });
       if (!found || found.steps.length === 0) return null;
       const split = splitWalkLegs(found.steps);
@@ -1019,25 +1047,46 @@ export class BicipolitanaRouter {
   }
 
   /** Ricalcolo durante la navigazione: mantiene il profilo in uso. */
-  reroute(current: LngLat, destination: LngLat, profile: RoutingProfileId | 'piedi' | 'diretto',
-    destinationLabel: string | null): Route | null {
+  reroute(
+    current: LngLat,
+    destination: LngLat,
+    profile: RoutingProfileId | 'piedi' | 'diretto',
+    destinationLabel: string | null,
+    departure?: Departure,
+  ): Route | null {
     // Chi sta camminando continua a camminare: il percorso a piedi non passa
     // dal grafo ciclabile, e ricalcolarlo e' ridisegnare la linea dal punto in
     // cui ci si trova.
     if (profile === 'piedi' || profile === 'diretto') {
       return directRoute(current, destination, destinationLabel);
     }
-    try {
-      const routes = this.route({
+    const from = (originToleranceMeters?: number): Route | null =>
+      this.rerouteFrom({
         origin: current,
         destination,
         destinationLabel,
         profiles: [profile],
         maxAlternatives: 1,
+        departure,
+        originToleranceMeters,
       });
-      return routes[0] ?? null;
-    } catch {
-      return null;
+
+    const here = from(REROUTE_ATTACH_TOLERANCE_METERS);
+    const nearby = from();
+    if (!here || !nearby) return here ?? nearby;
+    const extraSeconds = here.durationSeconds - nearby.durationSeconds;
+    return extraSeconds > REROUTE_ATTACH_MAX_EXTRA_SECONDS ? nearby : here;
+  }
+
+  private rerouteFrom(request: RouteRequest): Route | null {
+    try {
+      const [route] = this.route(request);
+      // Una linea d'aria non e' un ricalcolo, salvo che negli ultimi metri.
+      const isRideable = route && (!route.direct || route.distanceMeters <= WALK_ONLY_ALWAYS_METERS);
+      return isRideable ? route : null;
+    } catch (error) {
+      if (error instanceof RoutingError) return null;
+      throw error;
     }
   }
 

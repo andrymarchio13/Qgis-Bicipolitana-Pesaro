@@ -11,6 +11,7 @@ export const SOURCE = {
   pois: 'pois',
   reports: 'user-reports',
   route: 'route',
+  done: 'route-done',
   alternatives: 'route-alternatives',
   endpoints: 'endpoints',
   user: 'user-position',
@@ -32,6 +33,7 @@ function addSources(instance: maplibregl.Map): void {
   instance.addSource(SOURCE.cycle, { type: 'geojson', data: EMPTY_FC });
   instance.addSource(SOURCE.lines, { type: 'geojson', data: EMPTY_FC });
   instance.addSource(SOURCE.alternatives, { type: 'geojson', data: EMPTY_FC });
+  instance.addSource(SOURCE.done, { type: 'geojson', data: EMPTY_FC });
   instance.addSource(SOURCE.route, { type: 'geojson', data: EMPTY_FC });
   instance.addSource(SOURCE.endpoints, { type: 'geojson', data: EMPTY_FC });
   instance.addSource(SOURCE.user, { type: 'geojson', data: EMPTY_FC });
@@ -158,6 +160,19 @@ function addRouteLayers(instance: maplibregl.Map): void {
     source: SOURCE.alternatives,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#000000', 'line-width': 22, 'line-opacity': 0 },
+  });
+  // Strada gia' fatta: resta come traccia, ma non si confonde con quella
+  // che manca nemmeno dove il percorso ripassa vicino a se stesso.
+  instance.addLayer({
+    id: 'route-done',
+    type: 'line',
+    source: SOURCE.done,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#8a94ab',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 16, 6],
+      'line-opacity': 0.55,
+    },
   });
   // Alone luminoso: sfocato e pulsante, e' cio' che stacca il percorso
   // dal resto della rete anche dove i colori coincidono.
@@ -409,13 +424,12 @@ function addPositionLayers(instance: maplibregl.Map): void {
     filter: ['all', ['==', ['get', 'kind'], 'position'], ['==', ['get', 'rider'], true]],
     layout: {
       'icon-image': CYCLIST_ICON_ID,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.75, 16, 1, 19, 1.25],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.7, 16, 1, 19, 1.15],
       'icon-rotate': ['get', 'course'],
-      // L'icona e' disegnata vista dall'alto: deve girare con la mappa e
-      // coricarsi con essa quando la vista e' inclinata, altrimenti a
-      // mappa ruotata indicherebbe una direzione che non e' quella vera.
+      // Gira con la mappa, altrimenti indicherebbe una direzione sbagliata,
+      // ma non si corica con essa: schiacciata non si leggerebbe piu'.
       'icon-rotation-alignment': 'map',
-      'icon-pitch-alignment': 'map',
+      'icon-pitch-alignment': 'viewport',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
     },

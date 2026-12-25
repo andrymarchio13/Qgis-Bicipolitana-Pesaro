@@ -166,3 +166,16 @@ describe('confronto con la stima', () => {
     expect(describeDelta(300, 840)).toBe('5 min in più della stima di 14 min.');
   });
 });
+
+describe('viaggio con percorso ricalcolato', () => {
+  it('riporta la distanza misurata, senza confronto con la stima dell’ultimo pezzo', () => {
+    const route = { distanceMeters: 900, durationSeconds: 240, linesUsed: ['1'] } as unknown as Route;
+    const summary = buildTripSummary(route, {
+      startedAt: 0, elapsedSeconds: 1200, traveledMeters: 5400, maxSpeedKmh: 30, hasRerouted: true,
+    });
+    expect(summary.distanceMeters).toBe(5400);
+    expect(summary.averageSpeedKmh).toBeCloseTo(16.2, 1);
+    expect(summary.deltaSeconds).toBeNull();
+    expect(summary.linesUsed).toEqual([]);
+  });
+});

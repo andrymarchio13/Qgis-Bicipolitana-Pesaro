@@ -323,13 +323,53 @@ export const WALK_ROUTING_MAX_DETOUR = num(env.VITE_WALK_ROUTING_MAX_DETOUR, 2.5
 export const REROUTE_DISTANCE_THRESHOLD = num(env.VITE_REROUTE_DISTANCE_THRESHOLD, 45);
 
 /** Attesa prima di ricalcolare, per non reagire a un singolo punto GPS sporco. */
-export const REROUTE_DEBOUNCE_MS = num(env.VITE_REROUTE_DEBOUNCE_MS, 4000);
+export const REROUTE_DEBOUNCE_MS = num(env.VITE_REROUTE_DEBOUNCE_MS, 2500);
 
 /**
  * Attesa minima fra due ricalcoli consecutivi. Serve a non rilanciare il
  * calcolo a ogni punto GPS quando si resta fuori percorso a lungo.
  */
-export const REROUTE_COOLDOWN_MS = num(env.VITE_REROUTE_COOLDOWN_MS, 8000);
+export const REROUTE_COOLDOWN_MS = num(env.VITE_REROUTE_COOLDOWN_MS, 5000);
+
+/**
+ * Entro questa distanza dal tracciato il segno sta sul percorso; oltre, sta
+ * dove dice il GPS. Tenerlo incollato alla linea mentre ci si allontana lo
+ * lascerebbe fermo in un punto in cui non si e' piu'.
+ */
+export const SNAP_TO_ROUTE_METERS = num(env.VITE_SNAP_TO_ROUTE_METERS, 20);
+
+/** Sotto questa velocita', in m/s, la direzione di marcia non e' affidabile. */
+export const MOVING_SPEED = num(env.VITE_MOVING_SPEED, 1.2);
+
+/** Per quanto, e per quanti metri, si va contromano al percorso prima di dirlo. */
+export const WRONG_WAY_MS = num(env.VITE_WRONG_WAY_MS, 3000);
+export const WRONG_WAY_METERS = num(env.VITE_WRONG_WAY_METERS, 20);
+
+/**
+ * Metri percorsi nel verso opposto prima di cercare una strada che prosegua
+ * in avanti: chi non inverte la marcia ha di solito una ragione per farlo.
+ */
+export const WRONG_WAY_REROUTE_METERS = num(env.VITE_WRONG_WAY_REROUTE_METERS, 80);
+
+/**
+ * Quanto deve far risparmiare, in secondi, un percorso che comincia con
+ * un'inversione per essere preferito a uno che prosegue in avanti. Raddoppia a
+ * ogni invito a invertire che viene ignorato, fino al massimo.
+ */
+export const TURN_BACK_PENALTY_SECONDS = num(env.VITE_TURN_BACK_PENALTY, 150);
+export const TURN_BACK_PENALTY_MAX_SECONDS = num(env.VITE_TURN_BACK_PENALTY_MAX, 1440);
+
+/** Raggio attorno a chi pedala in cui tornare indietro costa la penalita'. */
+export const TURN_BACK_RADIUS_METERS = num(env.VITE_TURN_BACK_RADIUS, 60);
+
+/**
+ * In navigazione ci si innesta sulla strada su cui si e' gia', non su quella
+ * parallela: un'altra strada entra in gara solo se dista poco di piu'.
+ */
+export const REROUTE_ATTACH_TOLERANCE_METERS = num(env.VITE_REROUTE_ATTACH_TOLERANCE, 12);
+
+/** Se cosi' il percorso si allunga di oltre questi secondi, vale la parallela. */
+export const REROUTE_ATTACH_MAX_EXTRA_SECONDS = num(env.VITE_REROUTE_ATTACH_MAX_EXTRA, 180);
 
 /** Distanza sotto la quale si considera raggiunta la destinazione. */
 export const ARRIVAL_THRESHOLD_METERS = num(env.VITE_ARRIVAL_THRESHOLD_METERS, 25);
@@ -343,6 +383,19 @@ export const ARRIVAL_THRESHOLD_METERS = num(env.VITE_ARRIVAL_THRESHOLD_METERS, 2
  */
 export const VOICE_PREPARE_METERS = num(env.VITE_VOICE_PREPARE_METERS, 300);
 export const VOICE_NOW_METERS = num(env.VITE_VOICE_NOW_METERS, 60);
+
+/**
+ * A velocita' piu' alte le distanze si allungano, perche' conta il tempo che
+ * resta e non i metri: questi sono i secondi di anticipo, e i limiti oltre cui
+ * l'annuncio arriverebbe comunque troppo presto.
+ */
+export const VOICE_NOW_SECONDS = num(env.VITE_VOICE_NOW_SECONDS, 5);
+export const VOICE_NOW_MAX_METERS = num(env.VITE_VOICE_NOW_MAX_METERS, 90);
+export const VOICE_PREPARE_SECONDS = num(env.VITE_VOICE_PREPARE_SECONDS, 25);
+export const VOICE_PREPARE_MAX_METERS = num(env.VITE_VOICE_PREPARE_MAX_METERS, 500);
+
+/** Intervallo minimo fra due avvisi di ricalcolo, o due inviti a invertire. */
+export const VOICE_REPEAT_MS = num(env.VITE_VOICE_REPEAT_MS, 30_000);
 
 /**
  * Primo avviso, molto in anticipo. Vale solo sui tratti lunghi: su un rettilineo
@@ -368,6 +421,15 @@ export const GPS_MAX_ACCEPTABLE_ACCURACY_METERS = num(
 
 /** Tratti piu' corti di questa soglia non generano un cambio di linea nel riepilogo. */
 export const MIN_SEGMENT_LENGTH_METERS = num(env.VITE_MIN_SEGMENT_LENGTH_METERS, 120);
+
+/**
+ * Metri su cui si misura la direzione prima e dopo un incrocio. Guardare solo
+ * il primo vertice scambia per svolta ogni piccolo scarto del disegno.
+ */
+export const TURN_SAMPLE_METERS = num(env.VITE_TURN_SAMPLE_METERS, 20);
+
+/** Svolte piu' vicine di cosi' sono un solo movimento: conta quello finale. */
+export const TURN_MERGE_METERS = num(env.VITE_TURN_MERGE_METERS, 30);
 
 /** Angolo minimo (gradi) perche' una variazione di direzione diventi una svolta. */
 export const TURN_ANGLE_THRESHOLD_DEGREES = num(env.VITE_TURN_ANGLE_THRESHOLD, 35);

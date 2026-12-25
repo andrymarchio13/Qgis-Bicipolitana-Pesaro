@@ -5,7 +5,7 @@
  * Web Audio API, che li accosta senza i vuoti di un elemento <audio>.
  */
 import { voiceUrl } from '../config';
-import { splitIntoClips, type Clip, type ClipIndex } from './voiceClips';
+import { splitIntoClips, withoutStreetNames, type Clip, type ClipIndex } from './voiceClips';
 
 /** Oltre questa attesa l'indicazione arriverebbe tardi: parla il dispositivo. */
 const LOAD_TIMEOUT_MS = 3500;
@@ -91,6 +91,14 @@ export class RecordedVoice {
    * chiama la affida alla voce del dispositivo.
    */
   async say(text: string): Promise<boolean> {
+    if (await this.attempt(text)) return true;
+    // Fuori rete puo' mancare solo il nome della via: meglio tacere quello che
+    // cambiare voce a meta' viaggio.
+    const short = withoutStreetNames(text);
+    return short !== text && this.attempt(short);
+  }
+
+  private async attempt(text: string): Promise<boolean> {
     if (!context) return false;
     const { turn } = this;
     const audio = context;

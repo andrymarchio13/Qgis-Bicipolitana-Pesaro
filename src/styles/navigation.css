@@ -16,6 +16,10 @@
   color: #fff;
 }
 
+.nav-screen__banner--alert {
+  background: var(--warning);
+}
+
 .nav-screen__btn {
   display: grid;
   flex: none;
@@ -68,9 +72,18 @@
 .nav-screen__alerts {
   position: absolute;
   top: 12px;
-  right: 12px;
+  /* A destra restano liberi i comandi della mappa. */
+  right: 60px;
   left: 12px;
   z-index: 5;
+}
+
+.map-recenter {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
 }
 
 .nav-screen__footer {

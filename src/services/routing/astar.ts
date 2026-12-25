@@ -161,6 +161,8 @@ export interface AStarOptions {
    * strade a traffico intenso sono vietate.
    */
   busyEscapeMeters?: number;
+  /** Costo aggiunto a un arco secondo il nodo da cui lo si imbocca. */
+  extraCost?: (from: number, entry: AdjacencyEntry) => number;
   /** Limite di sicurezza sui nodi esplorati. */
   maxVisited?: number;
 }
@@ -253,6 +255,8 @@ export function findPath(
       // serve a poter uscire di casa, non a guadagnare una scorciatoia.
       if (busy && (escape || busyRoads === 'penalise')) cost *= BUSY_ROAD_PENALTY_FACTOR;
       if (penalised?.has(entry.edge.i)) cost *= penaltyFactor;
+      // Si aggiunge soltanto: l'euristica resta ammissibile.
+      if (options.extraCost) cost += options.extraCost(current, entry);
 
       const tentative = gScore[current] + cost;
       if (tentative < gScore[entry.to]) {

@@ -16,11 +16,14 @@
  */
 
 /** Lato dell'immagine in pixel di trama. */
-const SIZE = 96;
+export const CYCLIST_SIZE = 192;
+
+/** Il disegno e' in unita' da 64 per lato: qui diventa pixel di trama. */
+const SCALE = CYCLIST_SIZE / 64;
 
 /**
- * L'icona da 96 px viene mostrata a 32 px: nitida anche sugli schermi ad alta
- * densita', come gia' si fa per le emoji dei punti di interesse.
+ * L'icona da 192 px viene mostrata a 64 px, con la pastiglia da 42: si legge
+ * con il telefono sul manubrio, e resta nitida sugli schermi ad alta densita'.
  */
 export const CYCLIST_PIXEL_RATIO = 3;
 
@@ -33,6 +36,9 @@ const CADENCE_MAX_HZ = 1.6;
 
 /** Velocita' (m/s) a cui la pedalata raggiunge la cadenza massima. ~22 km/h. */
 const CADENCE_FULL_SPEED = 6;
+
+/** La pedalata e' lenta: venticinque disegni al secondo bastano, e scaldano meno. */
+const FRAME_SECONDS = 0.04;
 
 /** Sotto questa velocita' si considera fermo: il GPS non e' mai esattamente 0. */
 const STOPPED_SPEED = 0.4;
@@ -102,19 +108,22 @@ function roundedBar(
  * busto, che e' quello che rende la pedalata riconoscibile.
  */
 function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean): void {
-  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.clearRect(0, 0, CYCLIST_SIZE, CYCLIST_SIZE);
   ctx.save();
-  ctx.translate(SIZE / 2, SIZE / 2);
+  ctx.translate(CYCLIST_SIZE / 2, CYCLIST_SIZE / 2);
+  ctx.scale(SCALE, SCALE);
 
-  // --- Cono di direzione: dice dove si sta andando, come sulle mappe note.
-  const cone = ctx.createLinearGradient(0, 0, 0, -46);
-  cone.addColorStop(0, 'rgba(36, 71, 168, 0.42)');
-  cone.addColorStop(1, 'rgba(36, 71, 168, 0)');
-  ctx.fillStyle = cone;
+  // --- Freccia: dice da che parte si sta andando.
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.arc(0, 0, 46, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42);
+  ctx.moveTo(0, -30);
+  ctx.lineTo(11, -16);
+  ctx.lineTo(-11, -16);
   ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = COBALTO;
   ctx.fill();
 
   // --- Pastiglia bianca di fondo: stacca su qualsiasi cartografia.
@@ -129,7 +138,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
 
-  // Il velo verde lascia scoperto un anello bianco: e' quello che tiene il
+  // Il velo blu lascia scoperto un anello bianco: e' quello che tiene il
   // segno leggibile anche sopra una macchia scura della cartografia.
   ctx.fillStyle = 'rgba(36, 71, 168, 0.16)';
   ctx.beginPath();
@@ -153,7 +162,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
 
   /*
    * Gambe: mezzo giro di sfasamento fra destra e sinistra. Stanno larghe e
-   * sporgono sotto il busto di proposito — a 32 pixel sullo schermo il
+   * sporgono sotto il busto di proposito — a queste dimensioni il
    * movimento si legge solo se avviene fuori dalla sagoma, e la pedalata e'
    * proprio quello che questo segno deve mostrare.
    */
@@ -201,8 +210,8 @@ function drawFrame(ctx: CanvasRenderingContext2D, phase: number, moving: boolean
 export function createCyclistMarker(): CyclistMarker | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = SIZE;
-  canvas.height = SIZE;
+  canvas.width = CYCLIST_SIZE;
+  canvas.height = CYCLIST_SIZE;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
@@ -215,9 +224,9 @@ export function createCyclistMarker(): CyclistMarker | null {
   let drawn = false;
 
   const marker: CyclistMarker = {
-    width: SIZE,
-    height: SIZE,
-    data: new Uint8ClampedArray(SIZE * SIZE * 4),
+    width: CYCLIST_SIZE,
+    height: CYCLIST_SIZE,
+    data: new Uint8ClampedArray(CYCLIST_SIZE * CYCLIST_SIZE * 4),
 
     onAdd(instance) {
       map = instance;
@@ -232,16 +241,21 @@ export function createCyclistMarker(): CyclistMarker | null {
         cadenceHz = CADENCE_IDLE_HZ;
         return;
       }
+      // Ripartendo si ridisegna subito, senza contare il tempo da fermi.
+      if (cadenceHz === CADENCE_IDLE_HZ) lastFrameAt = 0;
       const ratio = Math.min(1, metersPerSecond / CADENCE_FULL_SPEED);
       cadenceHz = CADENCE_MIN_HZ + (CADENCE_MAX_HZ - CADENCE_MIN_HZ) * ratio;
     },
 
     render() {
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      const elapsed = lastFrameAt === 0 ? 0 : (now - lastFrameAt) / 1000;
-      lastFrameAt = now;
-
       const moving = !still && cadenceHz > 0;
+      const elapsed = lastFrameAt === 0 ? 0 : (now - lastFrameAt) / 1000;
+      if (moving && drawn && lastFrameAt !== 0 && elapsed < FRAME_SECONDS) {
+        map?.triggerRepaint();
+        return false;
+      }
+      lastFrameAt = now;
       if (moving) phase += elapsed * cadenceHz * Math.PI * 2;
 
       /*
@@ -252,7 +266,7 @@ export function createCyclistMarker(): CyclistMarker | null {
       if (!moving && drawn) return false;
 
       drawFrame(ctx, phase, moving);
-      marker.data = ctx.getImageData(0, 0, SIZE, SIZE).data;
+      marker.data = ctx.getImageData(0, 0, CYCLIST_SIZE, CYCLIST_SIZE).data;
       drawn = true;
 
       // Senza questa richiesta la mappa smette di disegnare appena si ferma

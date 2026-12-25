@@ -5,6 +5,8 @@ const INDICE = {
   frasi: {
     'ricalcolo il percorso': ['', 'uno'],
     'sei fuori percorso': ['', 'due'],
+    'svolta a destra': ['', 'tre'],
+    'svolta a destra su via roma': ['', 'quattro'],
   },
 };
 
@@ -150,6 +152,16 @@ describe('voce registrata', () => {
     guida.speak('Ricalcolo il percorso.');
     await attesa();
     expect(lette).toEqual(['Ricalcolo il percorso.']);
+  });
+
+  it('se manca solo il nome della via dice la manovra, senza cambiare voce', async () => {
+    rete.mockImplementationOnce(async () => new Response(JSON.stringify(INDICE)));
+    rete.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const guida = await voce();
+    guida.speak('Svolta a destra su Via Roma.');
+    await attesa();
+    expect(suoni.map((s) => s.id)).toEqual(['tre']);
+    expect(lette).toEqual([]);
   });
 
   it('con il risparmio dati scarica solo a guida avviata', async () => {

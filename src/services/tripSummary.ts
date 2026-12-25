@@ -25,6 +25,11 @@ export interface TripStats {
   traveledMeters: number;
   /** Velocita' massima letta dal GPS, in km/h, o null se il dato manca. */
   maxSpeedKmh: number | null;
+  /**
+   * true se in viaggio il percorso e' stato ricalcolato: `traveledMeters` e'
+   * allora la distanza misurata dal GPS, non il punto raggiunto sul tracciato.
+   */
+  hasRerouted?: boolean;
 }
 
 export interface TripSummary {
@@ -56,6 +61,8 @@ export interface TripSummary {
    * riepilogo racconta solo la parte navigata e va detto.
    */
   complete: boolean;
+  /** true se la strada fatta non e' quella calcolata prima di partire. */
+  hasRerouted: boolean;
 }
 
 /** Sotto questi valori una media oraria non significa nulla. */
@@ -70,8 +77,15 @@ export function buildTripSummary(route: Route, stats: TripStats): TripSummary {
    * quando manca meno di un decimo del totale, e in quel caso la distanza
    * mostrata e' quella del percorso, non una cifra tronca per l'ultima curva.
    */
-  const traveled = clamp(stats.traveledMeters, 0, plannedMeters);
-  const complete = plannedMeters > 0 && traveled >= plannedMeters * 0.9;
+  const hasRerouted = stats.hasRerouted === true;
+  const traveled = clamp(
+    stats.traveledMeters,
+    0,
+    hasRerouted ? Number.POSITIVE_INFINITY : plannedMeters,
+  );
+  // Dopo un ricalcolo il percorso in memoria e' solo l'ultimo pezzo: distanza
+  // e composizione del viaggio intero non si possono leggere da li'.
+  const complete = !hasRerouted && plannedMeters > 0 && traveled >= plannedMeters * 0.9;
   const distanceMeters = complete ? plannedMeters : traveled;
 
   const elapsedSeconds = Math.max(0, Math.round(stats.elapsedSeconds));
@@ -101,6 +115,7 @@ export function buildTripSummary(route: Route, stats: TripStats): TripSummary {
     connectorMeters,
     linesUsed: complete ? route.linesUsed : [],
     complete,
+    hasRerouted,
   };
 }
 
