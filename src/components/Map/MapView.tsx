@@ -110,6 +110,15 @@ function rasterStyle(): maplibregl.StyleSpecification {
   };
 }
 
+/** Etichette dei comandi della mappa, lette anche dagli screen reader. */
+const MAP_LABELS = {
+  'AttributionControl.ToggleAttribution': 'Mostra o nascondi i crediti della mappa',
+  'Map.Title': 'Mappa',
+  'Marker.Title': 'La tua posizione',
+  'NavigationControl.ResetBearing': 'Orienta la mappa a nord',
+  'NavigationControl.ZoomIn': 'Ingrandisci',
+  'NavigationControl.ZoomOut': 'Riduci',
+} as const;
 
 /**
  * Sul telefono i crediti si leggono all'apertura e poi si riducono al pulsante
@@ -191,6 +200,7 @@ export function MapView({
       maxZoom: MAP_MAX_ZOOM,
       interactive,
       attributionControl: false,
+      locale: MAP_LABELS,
     });
 
     instance.addControl(

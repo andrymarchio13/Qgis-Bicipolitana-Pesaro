@@ -120,4 +120,9 @@
   .app__map .maplibregl-ctrl-bottom-left {
     display: none;
   }
+
+  /* Col foglio tutto alzato i comandi spunterebbero a meta': non si toccano. */
+  .app__map--covered :is(.map-controls, .weather, .nearby, .maplibregl-control-container) {
+    visibility: hidden;
+  }
 }

@@ -135,7 +135,8 @@ export function NavigationScreen({
   const signal = gpsMessage ?? weakSignal(position);
 
   return (
-    <div className="nav-screen">
+    <main className="nav-screen">
+      <h1 className="sr-only">Navigazione in corso</h1>
       <div className={`nav-screen__banner${isOnTrack ? '' : ' nav-screen__banner--alert'}`}>
         <div className="nav-screen__text">
           {banner.title ? <div className="nav-screen__distance">{banner.title}</div> : null}
@@ -223,7 +224,7 @@ export function NavigationScreen({
           Termina
         </button>
       </div>
-    </div>
+    </main>
   );
 }
 

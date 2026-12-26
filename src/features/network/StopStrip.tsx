@@ -17,7 +17,7 @@ function Stop({ stop, lineId }: { stop: LineStop; lineId: string }): JSX.Element
       </Link>
       <span className="strip__km">{formatKm(km)}</span>
       {transfers.length > 0 ? (
-        <span className="strip__transfers" aria-label="Coincidenze">
+        <span className="strip__transfers" role="group" aria-label="Coincidenze">
           {transfers.map((id) => (
             <Link key={id} to={`/?linea=${id}`} aria-label={`Passa dalla linea ${lineId} alla linea ${id}`}>
               <LineBadge id={id} size="sm" />

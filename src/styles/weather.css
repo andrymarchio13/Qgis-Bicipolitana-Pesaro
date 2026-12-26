@@ -16,6 +16,13 @@
   bottom: 12px;
 }
 
+/* Sul telefono i crediti della mappa occupano tutta la riga in basso. */
+@media (max-width: 760px) {
+  .weather--nav {
+    bottom: 44px;
+  }
+}
+
 .weather__head,
 .weather--error {
   display: flex;

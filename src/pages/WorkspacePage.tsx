@@ -131,6 +131,7 @@ export default function WorkspacePage({ view }: { view: WorkspaceView }): JSX.El
   const { location, navigation } = useGuidance(isNavigating);
   const sheet = useBottomSheet('app__panel');
   const { setSnap } = sheet;
+  const isMapCovered = sheet.isSheet && sheet.snap === 'full';
   const panel = useRef<HTMLElement | null>(null);
   const fitTo = useMapFocus(view === 'percorso');
 
@@ -226,7 +227,7 @@ export default function WorkspacePage({ view }: { view: WorkspaceView }): JSX.El
 
   return (
     <div className="app__body" style={sheet.panelProps.style}>
-      <div className="app__map">
+      <div className={`app__map${isMapCovered ? ' app__map--covered' : ''}`}>
         <MapView
           route={view === 'percorso' ? selectedRoute : null}
           otherRoutes={view === 'percorso' ? routes : []}
