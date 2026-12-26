@@ -13,7 +13,14 @@
   "webCrs": "EPSG:4326",
   "metricCrs": "EPSG:3004",
   "simplifyToleranceMeters": 1.0,
-  "generatedAt": "2026-12-25T18:50:58+00:00",
+  "generatedAt": "2026-12-26T18:06:00+00:00",
+  "layerDates": {
+    "linee": "2026-12-25",
+    "servizi": "2026-04-24",
+    "ostacoli": "2026-04-24",
+    "svago": "2026-04-24",
+    "strade": "2026-04-24"
+  },
   "sources": [
     "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS; tracciati verificati sulla Pesaro Citymap Bicycle, edizione 2024)",
     "OpenStreetMap contributors (rete stradale, servizi, ostacoli, punti di svago)",

@@ -8,6 +8,8 @@ import { PATTERN_LABEL, lineStyle, type LinePattern } from '../config/lineStyle'
 import { LineSwatch } from '../features/network/LineStroke';
 import { STATIONS } from '../features/network/network';
 import { useAppStore } from '../store/useAppStore';
+import type { LayerDates } from '../types';
+import { formatDate } from '../utils/format';
 
 const formatNumber = (value: number): string => value.toLocaleString('it-IT');
 
@@ -116,9 +118,9 @@ export function AboutPage(): JSX.Element {
               <li key={source}>{source}</li>
             ))}
           </ul>
+          {metadata.layerDates ? <DataDates dates={metadata.layerDates} /> : null}
           <p className="muted">
-            Dati elaborati il {new Date(metadata.generatedAt).toLocaleDateString('it-IT')}. Sistema
-            di riferimento: {metadata.crsOriginal} all’origine, {metadata.webCrs} sul web. Sfondo
+            Sistema di riferimento: {metadata.crsOriginal} all’origine, {metadata.webCrs} sul web. Sfondo
             della mappa: OpenFreeMap, OpenMapTiles. Meteo: Open-Meteo.
             La voce della guida è sintetica, generata con il modello libero Kokoro.
           </p>
@@ -154,9 +156,16 @@ export function PrivacyPage(): JSX.Element {
       <h2>Servizi esterni</h2>
       <p>Come per ogni richiesta web, questi servizi ricevono il tuo indirizzo IP:</p>
       <ul>
+        <li>GitHub Pages, che ospita il sito e registra gli indirizzi IP per motivi di sicurezza;</li>
         <li>OpenFreeMap, per lo sfondo della mappa (OpenStreetMap, se il primo non risponde);</li>
-        <li>Nominatim (OpenStreetMap), per la ricerca degli indirizzi: riceve il testo che scrivi;</li>
-        <li>Valhalla (OpenStreetMap), per il tratto a piedi: riceve i due punti da collegare;</li>
+        <li>
+          Nominatim (OpenStreetMap Foundation), solo quando chiedi di cercare fra tutti gli
+          indirizzi: riceve il testo cercato. I suggerimenti mentre scrivi restano sul dispositivo;
+        </li>
+        <li>
+          Valhalla (FOSSGIS, per OpenStreetMap), per il tratto a piedi: riceve i due punti da
+          collegare;
+        </li>
         <li>Open-Meteo, per meteo e qualità dell’aria.</li>
       </ul>
       <p>
@@ -167,10 +176,29 @@ export function PrivacyPage(): JSX.Element {
       <h2>Memoria del browser</h2>
       <p>
         Il browser conserva i file del sito e i dati della rete, per farli funzionare anche senza
-        connessione; fra questi, la voce che legge i percorsi scelti. Le segnalazioni che scrivi restano solo sul tuo dispositivo, finché non le
-        esporti tu. Per cancellare tutto basta svuotare i dati del sito.
+        connessione; fra questi, la voce che legge i percorsi scelti. Ricorda anche se hai spento la
+        voce. Le segnalazioni che scrivi restano solo sul tuo dispositivo, finché non le esporti
+        tu. Per cancellare tutto basta svuotare i dati del sito.
       </p>
     </DocumentPage>
+  );
+}
+
+function DataDates({ dates }: { dates: LayerDates }): JSX.Element {
+  return (
+    <>
+      <h2>A quando sono aggiornati i dati</h2>
+      <ul>
+        <li>
+          Linee: {formatDate(dates.linee)}, sulla mappa del Comune del 2024. I tratti allora in
+          progetto potrebbero essere già aperti.
+        </li>
+        <li>Strade: {formatDate(dates.strade)}.</li>
+        <li>Fontanelle, officine, parcheggi e noleggi: {formatDate(dates.servizi)}.</li>
+        <li>Ostacoli: {formatDate(dates.ostacoli)}.</li>
+        <li>Parchi e belvedere: {formatDate(dates.svago)}.</li>
+      </ul>
+    </>
   );
 }
 

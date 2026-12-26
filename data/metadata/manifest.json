@@ -1,6 +1,6 @@
 {
   "project": "Bicipolitana Pesaro",
-  "generatedAt": "2026-12-25T18:51:12+00:00",
+  "generatedAt": "2026-12-26T18:06:00+00:00",
   "pipeline": [
     {
       "step": "validate-gis.py",
@@ -11,7 +11,7 @@
     },
     {
       "step": "convert-gpkg.py",
-      "generatedAt": "2026-12-25T18:50:58+00:00",
+      "generatedAt": "2026-12-26T18:06:00+00:00",
       "counts": {
         "lines": 15,
         "lineFeatures": 15,
@@ -48,46 +48,46 @@
     {
       "file": "linee_bicipolitana.geojson",
       "bytes": 33955,
-      "gzipBytes": 8437
+      "gzipBytes": 8741
     },
     {
       "file": "servizi.geojson",
       "bytes": 12425,
-      "gzipBytes": 1972
+      "gzipBytes": 1961
     },
     {
       "file": "ostacoli.geojson",
       "bytes": 14015,
-      "gzipBytes": 1458
+      "gzipBytes": 1437
     },
     {
       "file": "svago.geojson",
       "bytes": 3952,
-      "gzipBytes": 790
+      "gzipBytes": 796
     },
     {
       "file": "strade.geojson",
       "bytes": 166481,
-      "gzipBytes": 24903
+      "gzipBytes": 25142
     },
     {
       "file": "lines.json",
       "bytes": 14577,
-      "gzipBytes": 1421
+      "gzipBytes": 1406
     },
     {
       "file": "metadata.json",
-      "bytes": 1954,
-      "gzipBytes": 856
+      "bytes": 2124,
+      "gzipBytes": 892
     },
     {
       "file": "graph.json",
       "bytes": 2577388,
-      "gzipBytes": 472015
+      "gzipBytes": 490628
     }
   ],
-  "totalBytes": 2824747,
-  "totalGzipBytes": 511852,
+  "totalBytes": 2824917,
+  "totalGzipBytes": 531003,
   "notPublished": {
     "data/processed/strade_routing.geojson": "rete stradale completa: usata solo per costruire il grafo",
     "data/raw/*.gpkg": "dati GIS originali: conservati intatti nel repository, non serviti al browser",

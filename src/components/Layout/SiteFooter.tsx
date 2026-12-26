@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom';
 
+import { useAppStore } from '../../store/useAppStore';
+import { formatDate } from '../../utils/format';
+
 /** Chi ha fatto il progetto, con quali dati, e cosa non e'. */
 export function SiteFooter(): JSX.Element {
+  const updated = useAppStore((s) => s.data?.metadata.layerDates?.linee);
   return (
     <footer className="site-footer">
       <p>
@@ -14,6 +18,7 @@ export function SiteFooter(): JSX.Element {
           OpenStreetMap
         </a>{' '}
         contributors.
+        {updated ? ` Linee aggiornate il ${formatDate(updated)}.` : ''}
       </p>
       <p>
         <Link to="/info">Il progetto e le fonti</Link> <Link to="/privacy">Privacy</Link>

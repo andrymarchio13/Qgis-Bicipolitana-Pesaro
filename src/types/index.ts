@@ -432,6 +432,8 @@ export interface GeocodingProvider {
 // Metadati
 // ---------------------------------------------------------------------------
 
+export type LayerDates = Record<'linee' | 'servizi' | 'ostacoli' | 'svago' | 'strade', string>;
+
 export interface ProjectMetadata {
   project: string;
   source: string;
@@ -440,6 +442,11 @@ export interface ProjectMetadata {
   webCrs: string;
   metricCrs: string;
   generatedAt: string;
+  /**
+   * Ultima modifica di ciascun layer GIS, in formato AAAA-MM-GG. Manca nei
+   * metadati che un telefono puo' avere ancora in memoria da una versione vecchia.
+   */
+  layerDates?: LayerDates;
   sources: string[];
   attribution: string;
   counts: Record<string, number>;

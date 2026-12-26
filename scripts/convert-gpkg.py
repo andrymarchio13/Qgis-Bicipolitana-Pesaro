@@ -25,8 +25,10 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 import sys
 import warnings as _warnings
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -407,6 +409,24 @@ def build_roads():
 
 
 # --------------------------------------------------------------------------
+def last_change(path: Path, layer: str) -> str:
+    """Data dell'ultima modifica del layer, scritta da QGIS nel GeoPackage."""
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as db:
+        row = db.execute(
+            "SELECT last_change FROM gpkg_contents WHERE table_name = ?", (layer,)
+        ).fetchone()
+    if row is None:
+        raise ValueError(f"{path.name}: il layer '{layer}' non dichiara una data")
+    return row[0][:10]
+
+
+def layer_dates() -> dict[str, str]:
+    """Date dei layer pubblicati: 'linee' e' quello ridisegnato, non il rilievo."""
+    published = {"linee": "tracciati", "servizi": "servizi", "ostacoli": "ostacoli",
+                 "svago": "svago", "strade": "strade"}
+    return {name: last_change(*SOURCES[source]) for name, source in published.items()}
+
+
 def main() -> int:
     symbology = extract_qgis_symbology(QGZ)
 
@@ -449,6 +469,7 @@ def main() -> int:
         "metricCrs": CRS_METRIC,
         "simplifyToleranceMeters": SIMPLIFY_TOLERANCE_METERS,
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "layerDates": layer_dates(),
         "sources": [
             "Comune di Pesaro (rete Bicipolitana digitalizzata nel progetto QGIS; "
             "tracciati verificati sulla Pesaro Citymap Bicycle, edizione 2024)",

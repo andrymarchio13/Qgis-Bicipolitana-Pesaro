@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T18:50:58+00:00",
+  "generatedAt": "2026-12-26T18:06:00+00:00",
   "note": "Generato da scripts/convert-gpkg.py. I campi officialName e status non esistono nel dataset GIS: vanno compilati solo su fonte ufficiale verificabile.",
   "lines": [
     {

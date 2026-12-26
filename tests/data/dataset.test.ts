@@ -26,6 +26,12 @@ describe('metadati del progetto', () => {
     expect(meta.attribution).toMatch(/OpenStreetMap/i);
   });
 
+  it('dichiara la data di ogni layer', () => {
+    for (const layer of ['linee', 'servizi', 'ostacoli', 'svago', 'strade'] as const) {
+      expect(meta.layerDates?.[layer]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
   it('dichiara la velocità usata per le stime dei tempi', () => {
     expect(meta.estimates.cyclingSpeedKmh).toBeGreaterThan(5);
     expect(meta.estimates.note).toMatch(/stime/i);
