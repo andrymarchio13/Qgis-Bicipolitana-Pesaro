@@ -3,6 +3,8 @@
  *
  * Le modalità previste sono tutte disponibili: digitazione con suggerimenti,
  * posizione GPS, scelta di un punto sulla mappa, POI e linee Bicipolitana.
+ * I suggerimenti vengono dai dati del progetto; gli altri indirizzi si cercano
+ * con Invio o con il pulsante in fondo all'elenco.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -37,6 +39,9 @@ const KIND_ICON: Record<GeocodingResult['kind'], IconName> = {
   luogo: 'map',
 };
 
+const resultCount = (count: number): string =>
+  count === 1 ? '1 risultato' : `${count} risultati`;
+
 export function SearchField({
   role,
   label,
@@ -50,7 +55,7 @@ export function SearchField({
   onOpenChange,
 }: SearchFieldProps): JSX.Element {
   const [open, setOpen] = useState(false);
-  const { query, setQuery, results, loading, error, clear } = useGeocoding();
+  const { query, setQuery, results, loading, error, clear, canSearchAll, searchAll } = useGeocoding();
 
   const changeOpen = useCallback(
     (next: boolean): void => {
@@ -94,6 +99,9 @@ export function SearchField({
     } else if (event.key === 'Enter' && activeIndex >= 0 && results[activeIndex]) {
       event.preventDefault();
       select(results[activeIndex]);
+    } else if (event.key === 'Enter' && canSearchAll) {
+      event.preventDefault();
+      searchAll();
     } else if (event.key === 'Escape') {
       changeOpen(false);
     }
@@ -112,6 +120,7 @@ export function SearchField({
             role="combobox"
             value={query}
             placeholder={placeholder}
+            enterKeyHint="search"
             aria-label={label}
             aria-autocomplete="list"
             aria-expanded={results.length > 0}
@@ -198,8 +207,12 @@ export function SearchField({
           {loading ? <Spinner label="Ricerca in corso…" /> : null}
 
           {!loading && error ? (
-            <p className="search__message">{error}</p>
+            <p className="search__message" role="status">{error}</p>
           ) : null}
+
+          <p className="sr-only" role="status">
+            {results.length > 0 ? resultCount(results.length) : ''}
+          </p>
 
           <div id={listId} role="listbox" aria-label={`Risultati per ${label}`}>
             {results.map((result, index) => (
@@ -226,10 +239,14 @@ export function SearchField({
             ))}
           </div>
 
-          {!loading && !error && results.length === 0 && query.length >= 2 ? (
-            <p className="search__message">
-              Nessun risultato. Prova con il nome di una via, di un luogo o di una linea.
-            </p>
+          {canSearchAll && !loading ? (
+            <button type="button" className="list-item search__all" onClick={searchAll}>
+              <Icon name="search" />
+              <span className="list-item__text">
+                <span className="list-item__title">Cerca «{query.trim()}» fra tutti gli indirizzi</span>
+                <span className="list-item__sub">Anche con il numero civico</span>
+              </span>
+            </button>
           ) : null}
         </div>
       ) : null}

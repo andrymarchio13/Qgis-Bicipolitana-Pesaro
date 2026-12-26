@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { directRoute } from '../../src/services/routing/router';
 import { WALK_ONLY_MAX_METERS } from '../../src/config';
-import { refineWalkingLegs, walkingPath } from '../../src/services/routing/walk';
+import { refineRoutes, refineWalkingLegs, walkingPath } from '../../src/services/routing/walk';
 import type { Route, RouteSegment } from '../../src/types';
 import { lineLength } from '../../src/utils/geo';
 
@@ -308,5 +308,39 @@ describe('percorso a piedi su strada', () => {
 
     expect(dopo).toEqual(prima);
     expect(dopo.walkingRouted).toBeUndefined();
+  });
+});
+
+describe('richieste al servizio pedonale', () => {
+  const contaRichieste = (): ReturnType<typeof vi.fn> => {
+    const servizio = vi.fn(async () =>
+      rispostaPedonale([
+        [12.9, 43.9],
+        [12.901, 43.9005],
+        [12.902, 43.9],
+      ]),
+    );
+    vi.stubGlobal('fetch', servizio);
+    return servizio;
+  };
+
+  it('chiede una volta sola il collegamento comune a piu’ alternative', async () => {
+    const servizio = contaRichieste();
+    const percorsi = await refineRoutes([
+      percorsoDiProva(),
+      { ...percorsoDiProva(), id: 'seconda' },
+      { ...percorsoDiProva(), id: 'terza' },
+    ]);
+    expect(servizio).toHaveBeenCalledTimes(1);
+    expect(percorsi.every((percorso) => percorso.walkingRouted)).toBe(true);
+  });
+
+  it('non chiede niente per un calcolo gia’ superato da un altro', async () => {
+    const servizio = contaRichieste();
+    const superato = new AbortController();
+    superato.abort();
+    const [percorso] = await refineRoutes([percorsoDiProva()], superato.signal);
+    expect(servizio).not.toHaveBeenCalled();
+    expect(percorso.id).toBe('prova');
   });
 });

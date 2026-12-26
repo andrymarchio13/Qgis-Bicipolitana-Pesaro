@@ -20,13 +20,17 @@ import {
   WALKING_SPEED_KMH,
   WALK_ONLY_MAX_DETOUR,
   WALK_ROUTING_MAX_DETOUR,
+  WALK_ROUTING_MIN_INTERVAL_MS,
   WALK_ROUTING_MIN_METERS,
   WALK_ROUTING_TIMEOUT_MS,
   WALK_ROUTING_URL,
 } from '../../config';
 import type { LngLat, Route, RouteSegment } from '../../types';
 import { haversine, lineLength } from '../../utils/geo';
+import { RequestPacer } from '../../utils/requestPacer';
 import { transportForDistance, withDirectTransport } from './router';
+
+const pacer = new RequestPacer(WALK_ROUTING_MIN_INTERVAL_MS);
 
 /** Il servizio restituisce la geometria come polyline con 6 decimali. */
 function decodePolyline6(encoded: string): LngLat[] {
@@ -63,13 +67,16 @@ export async function walkingPath(
   from: LngLat,
   to: LngLat,
   transport: 'piedi' | 'bici' = 'piedi',
+  signal?: AbortSignal,
 ): Promise<LngLat[] | null> {
   if (!WALK_ROUTING_URL) return null;
   if (haversine(from, to) < WALK_ROUTING_MIN_METERS) return null;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), WALK_ROUTING_TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    await pacer.takeTurn(signal);
+    timer = setTimeout(() => controller.abort(), WALK_ROUTING_TIMEOUT_MS);
     const response = await fetch(WALK_ROUTING_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -140,6 +147,22 @@ export async function walkingPath(
   }
 }
 
+type PathFinder = (from: LngLat, to: LngLat, transport: 'piedi' | 'bici') => Promise<LngLat[] | null>;
+
+/**
+ * Le alternative dello stesso viaggio condividono spesso i collegamenti: ogni
+ * tratto si chiede una volta sola.
+ */
+function sharedPathFinder(signal?: AbortSignal): PathFinder {
+  const asked = new Map<string, Promise<LngLat[] | null>>();
+  return (from, to, transport) => {
+    const key = [transport, ...from, ...to].join();
+    const path = asked.get(key) ?? walkingPath(from, to, transport, signal);
+    asked.set(key, path);
+    return path;
+  };
+}
+
 /** Collegamento a piedi ridisegnato sulla rete pedonale. */
 function refinedSegment(segment: RouteSegment, path: LngLat[]): RouteSegment {
   // Gli estremi restano quelli del percorso offline: il punto dell'utente e il
@@ -176,7 +199,10 @@ function assemble(segments: RouteSegment[]): LngLat[] {
  * geometria, progressive e totali. Restituisce il percorso invariato se non
  * c'e' nulla da rifinire o se il servizio non risponde.
  */
-export async function refineWalkingLegs(route: Route): Promise<Route> {
+export async function refineWalkingLegs(
+  route: Route,
+  findPath: PathFinder = walkingPath,
+): Promise<Route> {
   const walkLegs = route.segments
     .map((segment, index) => ({ segment, index }))
     .filter(({ segment }) => segment.kind === 'piedi' && !segment.routed);
@@ -184,7 +210,7 @@ export async function refineWalkingLegs(route: Route): Promise<Route> {
 
   const paths = await Promise.all(
     walkLegs.map(({ segment }) =>
-      walkingPath(
+      findPath(
         segment.coordinates[0],
         segment.coordinates[segment.coordinates.length - 1],
         segment.transport ?? 'piedi',
@@ -315,6 +341,7 @@ export async function refineWalkingLegs(route: Route): Promise<Route> {
 }
 
 /** Rifinisce piu' percorsi in parallelo; quelli non rifinibili restano com'erano. */
-export function refineRoutes(routes: Route[]): Promise<Route[]> {
-  return Promise.all(routes.map((route) => refineWalkingLegs(route).catch(() => route)));
+export function refineRoutes(routes: Route[], signal?: AbortSignal): Promise<Route[]> {
+  const findPath = sharedPathFinder(signal);
+  return Promise.all(routes.map((route) => refineWalkingLegs(route, findPath).catch(() => route)));
 }

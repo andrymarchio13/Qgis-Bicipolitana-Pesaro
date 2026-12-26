@@ -271,6 +271,9 @@ export const WALK_ROUTING_URL =
 /** Tempo massimo di attesa del servizio pedonale: scaduto, si tiene il tratto offline. */
 export const WALK_ROUTING_TIMEOUT_MS = num(env.VITE_WALK_ROUTING_TIMEOUT_MS, 6000);
 
+/** Intervallo minimo fra due richieste: FOSSGIS ne ammette una al secondo. */
+export const WALK_ROUTING_MIN_INTERVAL_MS = num(env.VITE_WALK_ROUTING_MIN_INTERVAL_MS, 1300);
+
 // ---------------------------------------------------------------------------
 // Meteo
 // ---------------------------------------------------------------------------
@@ -711,8 +714,11 @@ export const GEOCODING = {
   reverseUrl:
     env.VITE_GEOCODING_REVERSE_URL ?? 'https://nominatim.openstreetmap.org/reverse',
   apiKey: env.VITE_GEOCODING_API_KEY ?? '',
-  debounceMs: num(env.VITE_GEOCODING_DEBOUNCE_MS, 350),
+  /** Attesa dopo l'ultimo tasto: vale solo per i suggerimenti locali. */
+  debounceMs: num(env.VITE_GEOCODING_DEBOUNCE_MS, 120),
   timeoutMs: num(env.VITE_GEOCODING_TIMEOUT_MS, 8000),
+  /** Intervallo minimo fra due richieste: Nominatim ne ammette una al secondo. */
+  minIntervalMs: num(env.VITE_GEOCODING_MIN_INTERVAL_MS, 1300),
   minQueryLength: 3,
   maxResults: 8,
   cacheSize: 60,

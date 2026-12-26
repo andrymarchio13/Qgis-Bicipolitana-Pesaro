@@ -158,5 +158,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Nei test il servizio pedonale e' finto: non serve aspettare il turno.
+    env: { VITE_WALK_ROUTING_MIN_INTERVAL_MS: '0' },
   },
 }));

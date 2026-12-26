@@ -6,14 +6,23 @@
  *
  *   - LocalGeocodingProvider: cerca nei dati del progetto (POI, linee, nomi
  *     delle vie presenti nel grafo). Funziona offline e senza chiavi.
- *   - NominatimProvider: ripiego per gli indirizzi non presenti nei dati
- *     locali. Limitato all'area di Pesaro, con debounce, timeout e cache.
- *   - CompositeGeocodingProvider: unisce i due, dando la precedenza ai dati
- *     locali e rimuovendo i duplicati.
+ *   - NominatimProvider: per gli indirizzi non presenti nei dati locali.
+ *     Limitato all'area di Pesaro, con timeout, cache e intervallo minimo.
+ *   - AddressSearch: suggerisce dai dati locali mentre si scrive, e interroga
+ *     anche il servizio esterno solo quando la ricerca viene chiesta. Le regole
+ *     di Nominatim vietano di usarlo per i suggerimenti:
+ *     https://operations.osmfoundation.org/policies/nominatim/
  */
 import { GEOCODING, PESARO_BOUNDS } from '../../config';
 import type { GeocodingProvider, GeocodingResult, Line, Poi } from '../../types';
 import { haversine } from '../../utils/geo';
+import { RequestPacer } from '../../utils/requestPacer';
+
+/** Sotto questa distanza due risultati sono lo stesso luogo. */
+const SAME_PLACE_METERS = 40;
+
+/** Numero civico in coda: «12», «12/b», «, 12 bis». */
+const HOUSE_NUMBER = /[\s,]+\d+(\s*\/?\s*([a-z]|bis|ter))?\s*$/i;
 
 const normalise = (value: string): string =>
   value
@@ -162,8 +171,29 @@ interface NominatimItem {
   address?: Record<string, string>;
 }
 
+/** Il servizio esterno non risponde: diverso da «nessun risultato». */
+export class GeocodingUnavailableError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Servizio di ricerca degli indirizzi non raggiungibile.', options);
+    this.name = 'GeocodingUnavailableError';
+  }
+}
+
+/** «Via Branca 12» quando c'e' il civico: da solo il servizio dice «12». */
+function describeItem(item: NominatimItem): Pick<GeocodingResult, 'label' | 'sublabel'> {
+  const parts = (item.display_name ?? '').split(',').map((part) => part.trim());
+  const { road, house_number: number } = item.address ?? {};
+  const isHouse = Boolean(road && number) && !item.name;
+  return {
+    label: isHouse ? `${road} ${number}` : item.name || parts[0] || 'Risultato',
+    sublabel: (isHouse ? parts.slice(2, 4) : parts.slice(1, 3)).join(', ') || null,
+  };
+}
+
 export class NominatimProvider implements GeocodingProvider {
   readonly name = 'Nominatim';
+
+  private readonly pacer = new RequestPacer(GEOCODING.minIntervalMs);
 
   readonly attribution = '© OpenStreetMap contributors';
 
@@ -188,20 +218,16 @@ export class NominatimProvider implements GeocodingProvider {
     if (GEOCODING.apiKey) url.searchParams.set('key', GEOCODING.apiKey);
 
     const items = await this.request<NominatimItem[]>(url, signal);
-    const results = (items ?? [])
+    const results = items
       .filter((item) => item.lat && item.lon)
-      .map<GeocodingResult>((item, i) => {
-        const parts = (item.display_name ?? '').split(',').map((s) => s.trim());
-        return {
-          id: `ext:${item.place_id ?? i}`,
-          label: item.name || parts[0] || 'Risultato',
-          sublabel: parts.slice(1, 3).join(', ') || null,
-          lng: Number(item.lon),
-          lat: Number(item.lat),
-          source: 'esterno',
-          kind: 'indirizzo',
-        };
-      });
+      .map<GeocodingResult>((item, i) => ({
+        id: `ext:${item.place_id ?? i}`,
+        ...describeItem(item),
+        lng: Number(item.lon),
+        lat: Number(item.lat),
+        source: 'esterno',
+        kind: 'indirizzo',
+      }));
 
     this.cache.set(key, results);
     return results;
@@ -221,7 +247,7 @@ export class NominatimProvider implements GeocodingProvider {
     if (GEOCODING.apiKey) url.searchParams.set('key', GEOCODING.apiKey);
 
     const item = await this.request<NominatimItem>(url, signal);
-    if (!item?.display_name) return null;
+    if (!item.display_name) return null;
     const parts = item.display_name.split(',').map((s) => s.trim());
     return {
       id: `ext:${item.place_id ?? 'reverse'}`,
@@ -234,7 +260,8 @@ export class NominatimProvider implements GeocodingProvider {
     };
   }
 
-  private async request<T>(url: URL, signal?: AbortSignal): Promise<T | null> {
+  private async request<T>(url: URL, signal?: AbortSignal): Promise<T> {
+    await this.pacer.takeTurn(signal);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), GEOCODING.timeoutMs);
     const onAbort = (): void => controller.abort();
@@ -244,12 +271,11 @@ export class NominatimProvider implements GeocodingProvider {
         signal: controller.signal,
         headers: { Accept: 'application/json' },
       });
-      if (!response.ok) return null;
+      if (!response.ok) throw new Error(`Risposta ${response.status}`);
       return (await response.json()) as T;
-    } catch {
-      // Rete assente, timeout o richiesta annullata: la ricerca locale resta
-      // comunque disponibile, quindi l'errore non viene propagato.
-      return null;
+    } catch (cause) {
+      // Rete assente, timeout, risposta negativa o richiesta annullata.
+      throw new GeocodingUnavailableError({ cause });
     } finally {
       window.clearTimeout(timeout);
       signal?.removeEventListener('abort', onAbort);
@@ -261,47 +287,56 @@ export class NominatimProvider implements GeocodingProvider {
 // Composizione
 // ---------------------------------------------------------------------------
 
-export class CompositeGeocodingProvider implements GeocodingProvider {
-  readonly name = 'Composito';
+/** Unisce due elenchi: lo stesso luogo puo' arrivare da entrambe le fonti. */
+function mergeResults(local: GeocodingResult[], external: GeocodingResult[]): GeocodingResult[] {
+  return [...local, ...external]
+    .reduce<GeocodingResult[]>((kept, result) => {
+      const known = kept.some(
+        (other) =>
+          normalise(other.label) === normalise(result.label) ||
+          haversine([other.lng, other.lat], [result.lng, result.lat]) < SAME_PLACE_METERS,
+      );
+      return known ? kept : [...kept, result];
+    }, [])
+    .slice(0, GEOCODING.maxResults);
+}
 
-  readonly attribution = '© OpenStreetMap contributors';
+export class AddressSearch {
+  constructor(
+    private readonly local: GeocodingProvider,
+    private readonly external: GeocodingProvider,
+  ) {}
 
-  constructor(private readonly providers: GeocodingProvider[]) {}
-
-  async search(query: string, signal?: AbortSignal): Promise<GeocodingResult[]> {
-    const settled = await Promise.allSettled(
-      this.providers.map((p) => p.search(query, signal)),
-    );
-
-    const results: GeocodingResult[] = [];
-    const seen = new Set<string>();
-    for (const outcome of settled) {
-      if (outcome.status !== 'fulfilled') continue;
-      for (const result of outcome.value) {
-        // Deduplica per etichetta e per prossimita': lo stesso luogo puo'
-        // arrivare sia dai dati locali sia dal servizio esterno.
-        const labelKey = normalise(result.label);
-        const near = results.some(
-          (r) => haversine([r.lng, r.lat], [result.lng, result.lat]) < 40,
-        );
-        if (seen.has(labelKey) || near) continue;
-        seen.add(labelKey);
-        results.push(result);
-      }
-    }
-    return results.slice(0, GEOCODING.maxResults);
+  /** Suggerimenti mentre si scrive: solo dai dati del progetto. */
+  async suggest(query: string): Promise<GeocodingResult[]> {
+    const local = await this.local.search(query);
+    return local.length > 0 ? mergeResults(local, []) : this.streetOnly(query);
   }
 
-  async reverseGeocode(
-    lat: number,
-    lng: number,
-    signal?: AbortSignal,
-  ): Promise<GeocodingResult | null> {
-    for (const provider of this.providers) {
-      const result = await provider.reverseGeocode(lat, lng, signal);
-      if (result) return result;
-    }
-    return null;
+  /**
+   * Ricerca completa, da chiamare solo su richiesta esplicita.
+   * Fallisce con `GeocodingUnavailableError` se il servizio non risponde.
+   */
+  async search(query: string, signal?: AbortSignal): Promise<GeocodingResult[]> {
+    const [local, external] = await Promise.all([
+      this.local.search(query),
+      this.external.search(query, signal),
+    ]);
+    const found = mergeResults(local, external);
+    return found.length > 0 ? found : this.streetOnly(query);
+  }
+
+  /** Il progetto non conosce i civici: propone la via, e lo dichiara. */
+  private async streetOnly(query: string): Promise<GeocodingResult[]> {
+    const street = query.replace(HOUSE_NUMBER, '');
+    if (street === query) return [];
+    const found = await this.local.search(street);
+    return mergeResults(
+      found
+        .filter((result) => result.kind === 'indirizzo')
+        .map((result) => ({ ...result, sublabel: 'Solo la via, senza numero civico' })),
+      [],
+    );
   }
 }
 

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { DEFAULT_PROFILE_ORDER } from '../config';
 import { loadProjectData, loadRoutingGraph, type ProjectData } from '../services/data';
 import {
-  CompositeGeocodingProvider,
+  AddressSearch,
   LocalGeocodingProvider,
   NominatimProvider,
   streetIndexFromGraph,
@@ -20,7 +20,6 @@ import { RoutingGraphIndex } from '../services/routing/graph';
 import { BicipolitanaRouter, orderRoutes, RoutingError } from '../services/routing/router';
 import { refineRoutes } from '../services/routing/walk';
 import type {
-  GeocodingProvider,
   LngLat,
   Location,
   PoiCategory,
@@ -83,7 +82,7 @@ interface AppState {
   data: ProjectData | null;
   graphIndex: RoutingGraphIndex | null;
   router: BicipolitanaRouter | null;
-  geocoder: GeocodingProvider | null;
+  geocoder: AddressSearch | null;
 
   origin: Location | null;
   destination: Location | null;
@@ -164,6 +163,19 @@ interface AppState {
  * arrivati in ritardo invece di farli sovrascrivere quelli attuali.
  */
 let refineToken = 0;
+let refineRequests = new AbortController();
+
+/** Scarta la rifinitura in volo, comprese le richieste ancora in attesa. */
+const cancelRefinement = (): void => {
+  refineToken += 1;
+  refineRequests.abort();
+};
+
+const startRefinement = (): { token: number; signal: AbortSignal } => {
+  cancelRefinement();
+  refineRequests = new AbortController();
+  return { token: refineToken, signal: refineRequests.signal };
+};
 
 const loadErrorMessage = (error: unknown): string =>
   error instanceof Error
@@ -217,7 +229,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         graphIndex,
         router: new BicipolitanaRouter(graphIndex, data.linesById),
-        geocoder: new CompositeGeocodingProvider([local, new NominatimProvider()]),
+        geocoder: new AddressSearch(local, new NominatimProvider()),
         phase: 'ready',
       });
     } catch (error) {
@@ -226,18 +238,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setOrigin(location) {
-    refineToken += 1;
+    cancelRefinement();
     set({ origin: location, routes: [], selectedRouteId: null, routingError: null });
   },
 
   setDestination(location) {
-    refineToken += 1;
+    cancelRefinement();
     set({ destination: location, routes: [], selectedRouteId: null, routingError: null });
   },
 
   swapEndpoints() {
     const { origin, destination } = get();
-    refineToken += 1;
+    cancelRefinement();
     set({
       origin: destination,
       destination: origin,
@@ -278,7 +290,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         error instanceof RoutingError
           ? error.message
           : 'Si è verificato un problema nel calcolo del percorso. Riprova.';
-      refineToken += 1;
+      cancelRefinement();
       set({ routes: [], selectedRouteId: null, calculating: false, routingError: message });
     }
   },
@@ -293,8 +305,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     // I percorsi si mostrano subito con il collegamento a piedi calcolato
     // offline; quando la rete pedonale risponde, il tratto viene ridisegnato
     // sulle strade. L'attesa non blocca la comparsa del risultato.
-    const token = (refineToken += 1);
-    void refineRoutes(routes).then((refined) => {
+    const { token, signal } = startRefinement();
+    void refineRoutes(routes, signal).then((refined) => {
       if (token !== refineToken) return;
       const byId = new Map(refined.map((route) => [route.id, route]));
       set((state) => {
@@ -326,14 +338,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   applyReroute(route) {
-    refineToken += 1;
+    cancelRefinement();
     const rerouted: Route = { ...route, id: `${route.id}@${refineToken}` };
     set({ routes: [rerouted], selectedRouteId: rerouted.id });
     return rerouted;
   },
 
   holdRoutes() {
-    refineToken += 1;
+    cancelRefinement();
   },
 
   selectRoute(id) {
@@ -341,7 +353,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   clearRoutes() {
-    refineToken += 1;
+    cancelRefinement();
     set({ routes: [], selectedRouteId: null, routingError: null });
   },
 
@@ -352,7 +364,7 @@ export const useAppStore = create<AppState>((set, get) => ({
      * gli occhi di chi lo ha appena riaperto. Serve solo a scartare una
      * rifinitura ancora in volo dal calcolo precedente.
      */
-    refineToken += 1;
+    cancelRefinement();
 
     const route: Route = {
       ...itinerary.route,
