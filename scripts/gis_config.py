@@ -41,7 +41,7 @@ SOURCES = {
 
 QGZ = RAW / "Pesaro2026.qgz"
 
-# --- Parametri topologici (CONFIGURABILI, documentati nel README) ----------
+# --- Parametri topologici (CONFIGURABILI, documentati in docs/dettagli-tecnici.md)
 # Distanza massima entro cui due estremita' distinte vengono considerate
 # lo stesso nodo. Valore scelto in base alla precisione tipica di una
 # digitalizzazione su CTR 1:2000 / ortofoto: NON e' un dato di rilievo.

@@ -1,7 +1,7 @@
 /**
  * Mappa dell'applicazione (MapLibre GL JS).
  *
- * Scelta tecnica motivata nel README: MapLibre rende su GPU migliaia di
+ * Scelta tecnica motivata in docs/dettagli-tecnici.md: MapLibre rende su GPU migliaia di
  * geometrie senza degrado, espone rotazione e inclinazione necessarie alla
  * modalità navigazione, ed è indipendente da provider proprietari.
  */
