@@ -344,8 +344,9 @@ grafo planarizzato:
 
 | Parametro | Valore | Motivazione |
 |---|---|---|
-| `TOPOLOGY_SNAP_TOLERANCE_METERS` | 5,0 m | la Bicipolitana è digitalizzata su CTR/ortofoto e non condivide i nodi con OSM: per agganciarla serve tolleranza |
+| `TOPOLOGY_SNAP_TOLERANCE_METERS` | 5,0 m | raggio entro cui si cercano i tratti vicini, nel controllo dei dati e nel grafo; a collegarli sono le due soglie qui sotto |
 | `NEAR_MISS_TOLERANCE_ROAD_ROAD_M` | 0,5 m | le strade vengono da un solo estratto OSM: agli incroci reali condividono già il nodo. Due strade vicine ma separate lo sono davvero (muro, argine, sottopasso): collegarle a 5 m creerebbe **scorciatoie inesistenti** |
+| `NEAR_MISS_TOLERANCE_BICIPOLITANA_M` | 1,0 m | le linee ridisegnate corrono sugli stessi vertici OSM delle strade, ma una parte delle ciclabili è più recente dell’estratto stradale e può distare qualche decimetro |
 | `OBSTACLE_INFLUENCE_RADIUS_M` | 12,0 m | distanza entro cui un ostacolo puntuale è considerato sull’arco |
 | `SIMPLIFY_TOLERANCE_METERS` | 1,0 m | semplificazione Douglas-Peucker, sotto la precisione della digitalizzazione |
 | `MIN_EDGE_LENGTH_M` | 0,30 m | sotto questa soglia due nodi sono lo stesso punto e vengono fusi |
@@ -358,7 +359,7 @@ grafo planarizzato:
 | Archi | 13.838 (di cui 3.272 di Bicipolitana) |
 | Componenti connesse | **1** |
 | Bicipolitana raggiungibile | **100%** (65,06 km, corsie di ritorno comprese) |
-| `graph.json` | 2,2 MB → **~458 KB** serviti compressi |
+| `graph.json` | 2,6 MB → **~480 KB** serviti compressi |
 
 ### Illuminazione pubblica: un dato dichiarato, e la sua assenza pure
 
@@ -368,9 +369,9 @@ illuminato. Se il tag manca, il campo **non c'è** — e la sua assenza non vien
 
 | | Archi | Lunghezza |
 |---|---|---|
-| Dichiarati illuminati (`lt: 1`) | 2.533 | 119,5 km |
-| Dichiarati non illuminati (`lt: 0`) | 88 | 5,2 km |
-| **Non dichiarati** (campo assente) | 10.053 | 591,9 km |
+| Dichiarati illuminati (`lt: 1`) | 5.363 | 167,5 km |
+| Dichiarati non illuminati (`lt: 0`) | 275 | 9,8 km |
+| **Non dichiarati** (campo assente) | 8.200 | 553,2 km |
 
 La terza riga è il motivo per cui l'avviso sul tramonto (§1) tiene le tre voci separate
 invece di sommarle: dire «17 km al buio» quando 16 di quei chilometri sono semplicemente
@@ -628,7 +629,7 @@ build veloce, output statico adatto a GitHub Pages.
 
 **MapLibre GL JS invece di Leaflet**, per tre motivi concreti:
 
-1. rende su GPU migliaia di geometrie (13.000 archi, POI, percorso) senza degrado, dove
+1. rende su GPU migliaia di geometrie (quasi 14.000 archi, POI, percorso) senza degrado, dove
    Leaflet crea un nodo DOM per elemento;
 2. espone rotazione e inclinazione della camera, indispensabili per la modalità
    navigazione orientata secondo la direzione di marcia;
@@ -913,9 +914,9 @@ con persone che lo usano ogni giorno.
   risolta solo a schermo.
 - **Nessuna pendenza**: manca un modello digitale del terreno.
 - **Nessun dato in tempo reale**: niente chiusure, lavori o traffico.
-- **Nessun senso di marcia sulla Bicipolitana**: il dataset non lo contiene, quindi le
-  linee sono percorribili in entrambe le direzioni. I sensi unici sono applicati solo alla
-  viabilità ordinaria, dove OSM li dichiara.
+- **Il senso di marcia sulla Bicipolitana viene da OpenStreetMap**, non da una fonte
+  ufficiale: il rilievo originale non lo contiene. Le linee ridisegnate rispettano i sensi
+  unici e le rotatorie che OSM dichiara; dove non dichiara nulla il tratto vale nei due versi.
 - **Copertura limitata all’estratto OSM**: da un punto fuori da quell’area il percorso
   viene comunque calcolato, raccordando il punto alla rete con un tratto a piedi fino a
   40 km (`VITE_WALK_SNAP_MAX_DISTANCE_METERS`). Oltre quella distanza l’app dichiara che
@@ -926,7 +927,7 @@ con persone che lo usano ogni giorno.
   una linea d’aria che ignora muri, recinzioni e sensi di percorrenza pedonali —
   l’interfaccia dichiara in quale dei due casi si trova.
 - **Tempi stimati**, non misurati.
-- Il grafo (~457 KB compressi) va scaricato una volta: sulla prima visita in rete lenta
+- Il grafo (~480 KB compressi) va scaricato una volta: sulla prima visita in rete lenta
   l’attesa è percepibile; dalla seconda è servito dalla cache.
 
 ## 17. Sviluppi futuri
