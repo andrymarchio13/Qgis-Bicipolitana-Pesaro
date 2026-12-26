@@ -34,7 +34,7 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
 
 ## 1. Cosa fa
 
-- **Apre sullo schema della rete**: 15 linee e 44 fermate su una griglia a 45 gradi, con
+- **Apre sullo schema della rete**: 15 linee e 43 fermate su una griglia a 45 gradi, con
   interscambi, capolinea, mare e Foglia. Lo schema si ingrandisce, si trascina, si usa da
   tastiera e si stampa su due pagine A3 (schema ed elenco delle linee).
 - **Ogni linea si riconosce in tre modi**: sigla, colore e trama del tratto (pieno, filetto,
@@ -42,6 +42,9 @@ alternative, segue la posizione GPS e ricalcola il percorso quando ci si allonta
 - **Scheda di linea**: capolinea, fermate con la distanza progressiva, lunghezza, tempo stimato
   a 15 km/h, coincidenze e punti di interesse entro 150 m, sullo schema e sulla mappa geografica.
 - Cerca origine e destinazione per indirizzo, POI, nome di linea, GPS o punto sulla mappa.
+  Mentre si scrive i suggerimenti vengono dai dati del progetto, senza rete; gli altri indirizzi
+  e i numeri civici si cercano su Nominatim con Invio o con «Cerca fra tutti gli indirizzi». Se il
+  civico non si trova viene proposta la sola via, e l’app lo dice.
 - Calcola percorsi con **quattro profili**: Bicipolitana, Più veloce, Più tranquillo, Più sicuro.
 - **Propone fino a cinque percorsi diversi** per lo stesso viaggio, non solo uno per profilo:
   le alternative restano disegnate tratteggiate sulla mappa, con il tempo stimato scritto
@@ -789,6 +792,8 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 | `VITE_GLYPHS_URL` | tiles.openfreemap.org | glifi usati con il ripiego raster |
 | `VITE_GEOCODING_API_URL` | Nominatim | ricerca indirizzi |
 | `VITE_GEOCODING_API_KEY` | *(vuota)* | se il provider la richiede |
+| `VITE_GEOCODING_DEBOUNCE_MS` | 120 | attesa dopo l’ultimo tasto prima dei suggerimenti locali |
+| `VITE_GEOCODING_MIN_INTERVAL_MS` | 1300 | attesa minima fra due richieste a Nominatim |
 | `VITE_REPORT_ISSUE_URL` | *(vuota)* | modulo/issue per le segnalazioni |
 | `VITE_CYCLING_SPEED_KMH` | 15 | velocità usata per le stime in bici |
 | `VITE_WALKING_SPEED_KMH` | 4.8 | velocità usata per i tratti a piedi |
@@ -826,6 +831,7 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 | `VITE_VOICE_CHAIN_METERS` | 120 | sotto questa distanza due manovre si annunciano in una frase sola |
 | `VITE_WALK_ROUTING_URL` | Valhalla OSM | rete pedonale per i tratti a piedi; vuoto = solo offline |
 | `VITE_WALK_ROUTING_TIMEOUT_MS` | 6000 | oltre questa attesa si tiene il tratto in linea d’aria |
+| `VITE_WALK_ROUTING_MIN_INTERVAL_MS` | 1300 | attesa minima fra due richieste al servizio pedonale |
 | `VITE_WALK_ROUTING_MIN_METERS` | 40 | sotto questa soglia il tratto non vale una chiamata |
 | `VITE_WEATHER_URL` | Open-Meteo | meteo attuale di Pesaro; vuoto = indicatore disattivato |
 | `VITE_WEATHER_REFRESH_MS` | 600000 | ogni quanto si richiede il dato aggiornato |
@@ -841,7 +847,7 @@ Tutte facoltative: i default funzionano. Vedi [`.env.example`](.env.example).
 npm test
 ```
 
-**405 test** su nove gruppi:
+**498 test** su undici gruppi:
 
 - `tests/network/` — schema della rete: geometria, fermate, sovrapposizioni dei nomi, legenda,
   inquadratura e schede;
@@ -854,10 +860,14 @@ npm test
   comprensibili, oltre al salvataggio su file di un itinerario e alla sua riapertura
   (ripristino identico, rifiuto dei file di altre applicazioni o di formato piu' recente,
   esportazione GPX con i caratteri speciali protetti);
-- `tests/utils/` — geometria e formattazione, con verifica esplicita che l’interfaccia non
+- `tests/guidance/` — viaggi interi simulati secondo per secondo: chi segue il percorso, chi lo
+  lascia, chi va in senso opposto, e il tragitto del video in cui la guida si era persa;
+- `tests/app/` — chi torna sul sito riceve la versione nuova;
+- `tests/utils/` — turni delle richieste ai servizi pubblici, geometria e formattazione, con verifica esplicita che l’interfaccia non
   mostri mai `undefined` o `NaN`;
-- `tests/geocoding/` — ricerca nei dati locali del progetto: corrispondenze parziali,
-  accenti e maiuscole, ordinamento dei risultati;
+- `tests/geocoding/` — ricerca nei dati locali del progetto (corrispondenze parziali,
+  accenti e maiuscole, ordinamento dei risultati) e sul servizio esterno, che non va mai
+  contattato mentre si scrive né più di una volta al secondo;
 - `tests/navigation/` — guida vocale, riepilogo dell'arrivo e segno della posizione: scelta
   della voce di riserva, copertura della voce registrata su vie e linee, distanze scritte per essere pronunciate
   e arrotondate a cifre tonde, annunci dati in tre tempi e mai ripetuti, manovre vicine dette
@@ -887,6 +897,11 @@ npm test
 
 I punti di test non sono coordinate inventate: ognuno corrisponde a una via nominata nel
 grafo OSM o a un POI del GeoPackage.
+
+**Accessibilità**: le pagine, la ricerca, i percorsi trovati e la guida sono stati controllati con
+[axe-core](https://github.com/dequelabs/axe-core) (regole WCAG 2.2 A e AA) su telefono e computer.
+Uno strumento automatico trova solo una parte dei problemi: manca una prova con uno screen reader e
+con persone che lo usano ogni giorno.
 
 ## 16. Limiti attuali
 
@@ -926,6 +941,27 @@ grafo OSM o a un POI del GeoPackage.
 - Segnalazioni degli utenti raccolte come issue GitHub.
 
 ## 18. Licenze e attribuzioni
+
+### Servizi esterni e loro condizioni
+
+L’app usa servizi pubblici gratuiti, adatti a un progetto didattico. **Prima di un uso commerciale o
+di un servizio comunale vanno rivisti uno per uno**, perché le condizioni cambiano (verificate il
+26 dicembre 2026):
+
+| Servizio | A cosa serve | Condizione da conoscere | Come lo usa l’app |
+|---|---|---|---|
+| [Open-Meteo](https://open-meteo.com/en/terms) | meteo e aria | gratuito **solo per usi non commerciali**; altrimenti serve un abbonamento | una richiesta ogni 10 minuti |
+| [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) | indirizzi | niente suggerimenti mentre si scrive; una richiesta al secondo **sommando tutti gli utenti** | solo a richiesta, con cache |
+| [Valhalla di FOSSGIS](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) | tratti a piedi | una richiesta al secondo | in coda, senza ripetere lo stesso tratto |
+| [OpenFreeMap](https://openfreemap.org/) | sfondo della mappa | nessun limite, ma nessuna garanzia di continuità | se non risponde si passa alle mattonelle OSM |
+| [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) | ospita il sito | vietato per attività commerciali online e servizi software a pagamento | file statici |
+
+L’app distanzia le richieste di **ciascun dispositivo**: il limite complessivo di Nominatim non si può
+far rispettare senza un server proprio. Con molti utenti servono un fornitore a pagamento o
+un’istanza propria, da indicare nelle variabili d’ambiente. Una chiave messa qui finisce però nel
+codice del sito ed è leggibile da chiunque: i servizi con chiave segreta richiedono un server intermedio.
+
+### Dati e componenti
 
 - **Dati Bicipolitana**: progetto GIS `Pesaro2026` (Comune di Pesaro come fonte della rete).
 - **Rete stradale, servizi, ostacoli, punti di svago**: © OpenStreetMap contributors,
